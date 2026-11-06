@@ -225,6 +225,9 @@ tato_thermal_research/
 │       ├── ablation_study.csv
 │       ├── overhead_report.json
 │       └── dashboard.html
+├── docs/                              # Tài liệu hướng dẫn phân chia làm việc nhóm
+│   ├── TEAM_DATA_COLLECTION_GUIDE.md  # Sổ tay dành cho Team thu thập dữ liệu & train models ENT
+│   └── TATO_DEVELOPER_GUIDE.md        # Sổ tay dành cho TATO Core Researcher & Optimizer Developer
 ├── requirements.txt                   # Danh mục thư viện tương thích
 ├── conftest.py                        # Thiết lập đường dẫn import sys.path cho pytest
 └── README.md                          # Tài liệu hướng dẫn toàn diện
