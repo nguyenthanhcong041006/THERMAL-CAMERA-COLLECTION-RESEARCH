@@ -1,0 +1,2 @@
+epoch,train_loss,val_loss,macro_f1,accuracy,elapsed_time_s,cumulative_energy_wh,gpu_temp_current_c,target_reached
+1,1.566275715827942,1.8013556003570557,0.21327231121281462,0.36666666666666664,42.0146062374115,0.49074560606947965,65.82,0

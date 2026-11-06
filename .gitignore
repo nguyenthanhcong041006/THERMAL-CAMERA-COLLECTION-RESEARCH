@@ -1,0 +1,50 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+
+# PyTorch Checkpoints & Large Model weights
+outputs/checkpoints/*.pth
+outputs/checkpoints/*.pt
+*.bin
+*.onnx
+
+# Raw Medical Image Datasets (keep mock data for testing)
+data/raw/*
+!data/raw/mock_ent/
+
+# Profiling large telemetry runs
+outputs/profiling/runs/
+
+# Large Radiometric TIFFs and capture images
+data/thermal_collection/captures/*.tif
+data/thermal_collection/captures/*.png
+data/thermal_collection/radiometric_tiffs/*
+
+# Testing & Coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE & Editor settings
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS specific files
+Thumbs.db
+Desktop.ini
+.DS_Store
+
