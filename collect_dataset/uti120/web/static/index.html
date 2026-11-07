@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UTi120 Thermal</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='1' x2='0' y2='0'%3E%3Cstop offset='0' stop-color='%23340a5c'/%3E%3Cstop offset='.5' stop-color='%23e3412b'/%3E%3Cstop offset='1' stop-color='%23fde98b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Ccircle cx='16' cy='16' r='5' fill='none' stroke='white' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true"></span>
+    <div>
+      <div class="brand-name">UTi120 Thermal</div>
+      <div class="brand-sub" id="deviceLabel">Camera nhiệt UNI-T</div>
+    </div>
+  </div>
+  <div class="status-pill" id="statusPill" data-state="starting">
+    <span class="dot"></span><span id="statusText">Đang kết nối...</span>
+  </div>
+  <div class="top-actions">
+    <span class="fps" id="fpsLabel" title="Khung hình / giây">— fps</span>
+    <button class="btn" id="btnCapture" title="Chụp ảnh và lưu vào thư mục photos (C)">
+      <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Chụp</span>
+    </button>
+    <button class="btn" id="btnRecord" title="Bắt đầu / dừng ghi theo cấu hình trong mục Lưu dữ liệu (V)">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" class="fill"/></svg><span id="recLabel">Ghi</span>
+    </button>
+    <button class="btn" id="btnShutter" title="Hiệu chuẩn màn trập (S)">
+      <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg><span>Hiệu chuẩn</span>
+    </button>
+    <button class="btn icon" id="btnTheme" title="Đổi giao diện sáng/tối">
+      <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>
+    </button>
+    <button class="btn icon" id="btnHelp" title="Phím tắt (H)">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17h.01"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="viewer-col">
+    <div class="viewer-card" id="viewerCard">
+      <div class="viewer-toolbar">
+        <div class="seg" role="group" aria-label="Chế độ xem">
+          <button class="seg-btn active" data-view="single" title="Một ảnh">Đơn</button>
+          <button class="seg-btn" data-view="mosaic" title="Xem 6 bảng màu cùng lúc (M)">Mosaic</button>
+        </div>
+        <div class="toolbar-hint">Nhấp: đặt điểm đo · Kéo: chọn vùng · Chuột phải: xoá</div>
+        <div class="toolbar-right">
+          <button class="chip" id="chipLock" title="Khoá dải màu (L)">
+            <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Khoá dải
+          </button>
+          <button class="chip" id="chipRotate" title="Xoay 90° (R)">
+            <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg><span id="rotLabel">0°</span>
+          </button>
+          <button class="chip" id="chipFlip" title="Lật ngang (F)">
+            <svg viewBox="0 0 24 24"><path d="M12 3v18M8 7 3 12l5 5V7zm8 0 5 5-5 5V7z"/></svg>Lật
+          </button>
+        </div>
+      </div>
+      <div class="viewer" id="viewer">
+        <canvas id="view"></canvas>
+        <div class="viewer-overlay" id="viewerOverlay">
+          <div class="spinner"></div>
+          <div class="overlay-title" id="overlayTitle">Đang kết nối máy chủ...</div>
+          <div class="overlay-sub" id="overlaySub"></div>
+        </div>
+        <div class="alarm-banner" id="alarmBanner" hidden></div>
+        <div class="rec-badge" id="recBadge" hidden><span class="rec-dot"></span><span id="recTime">00:00</span></div>
+        <div class="cal-badge" id="calBadge" hidden><span class="mini-spin"></span>Đang hiệu chuẩn màn trập — ảnh tạm dừng ~3 giây</div>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat"><div class="stat-label">Tâm</div><div class="stat-val" id="stCenter">—</div></div>
+      <div class="stat hot"><div class="stat-label">Cao nhất</div><div class="stat-val" id="stMax">—</div></div>
+      <div class="stat cold"><div class="stat-label">Thấp nhất</div><div class="stat-val" id="stMin">—</div></div>
+      <div class="stat"><div class="stat-label">Con trỏ</div><div class="stat-val" id="stMouse">—</div></div>
+      <div class="stat roi" id="stRoiCard">
+        <div class="stat-label">Vùng chọn (ROI) <button class="link" id="btnClearRoi" hidden>xoá</button></div>
+        <div class="stat-val small" id="stRoi">Kéo chuột trên ảnh để chọn</div>
+      </div>
+    </div>
+
+    <section class="card rec-card" id="recCard">
+      <div class="rec-head">
+        <div class="rec-title">
+          <svg viewBox="0 0 24 24"><path d="M4 7h11v10H4zM15 10l5-3v10l-5-3"/></svg>
+          Lưu dữ liệu
+        </div>
+        <div class="rec-state" id="recState" data-state="idle"><span class="dot"></span><span id="recStateText">Sẵn sàng</span></div>
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-tab="video" role="tab">Quay video</button>
+          <button class="tab" data-tab="photo" role="tab">Chụp ảnh</button>
+          <button class="tab" data-tab="folder" role="tab">Thư mục lưu</button>
+          <button class="tab" data-tab="history" role="tab">Đã lưu</button>
+        </div>
+      </div>
+
+      <!-- ============ VIDEO ============ -->
+      <div class="tab-pane" data-pane="video">
+        <div class="rec-grid">
+          <fieldset class="rec-config" id="recConfig">
+            <div class="group">
+              <div class="group-title">Chế độ ghi</div>
+              <div class="seg full" id="modeSeg">
+                <button class="seg-btn active" data-mode="manual">Thủ công</button>
+                <button class="seg-btn" data-mode="timer">Hẹn giờ</button>
+                <button class="seg-btn" data-mode="sequence">Chu kỳ</button>
+              </div>
+              <div class="mode-pane" data-for="manual">
+                <p class="hint">Bấm <b>Bắt đầu ghi</b> để quay, bấm <b>Dừng</b> để kết thúc. Không cần cấu hình gì thêm.</p>
+              </div>
+              <div class="mode-pane" data-for="timer" hidden>
+                <div class="field-row">
+                  <span>Bắt đầu</span>
+                  <div class="inline-group">
+                    <select id="tStartType"><option value="now">Ngay khi bấm</option><option value="at">Vào lúc</option></select>
+                    <input type="datetime-local" id="tStartAt" step="1" hidden>
+                  </div>
+                </div>
+                <div class="field-row">
+                  <span>Kết thúc</span>
+                  <div class="inline-group">
+                    <select id="tEndType"><option value="duration">Sau khoảng</option><option value="at">Vào lúc</option></select>
+                    <span class="dur" id="tDur"><input type="number" min="0" max="999" data-u="h">giờ<input type="number" min="0" max="59" data-u="m">phút<input type="number" min="0" max="59" data-u="s">giây</span>
+                    <input type="datetime-local" id="tEndAt" step="1" hidden>
+                  </div>
+                </div>
+              </div>
+              <div class="mode-pane" data-for="sequence" hidden>
+                <div class="field-row"><span>Quay (ON)</span>
+                  <span class="dur" id="sOn"><input type="number" min="0" max="999" data-u="h">giờ<input type="number" min="0" max="59" data-u="m">phút<input type="number" min="0" max="59" data-u="s">giây</span></div>
+                <div class="field-row"><span>Nghỉ (OFF)</span>
+                  <span class="dur" id="sOff"><input type="number" min="0" max="999" data-u="h">giờ<input type="number" min="0" max="59" data-u="m">phút<input type="number" min="0" max="59" data-u="s">giây</span></div>
+                <div class="field-row"><span>Số chu kỳ</span>
+                  <span class="inline-group"><input type="number" id="sCycles" min="0" max="100000" value="0"><span class="muted small">0 = lặp đến khi dừng</span></span></div>
+                <div class="field-row">
+                  <span>Bắt đầu</span>
+                  <div class="inline-group">
+                    <select id="sStartType"><option value="now">Ngay khi bấm</option><option value="at">Vào lúc</option></select>
+                    <input type="datetime-local" id="sStartAt" step="1" hidden>
+                  </div>
+                </div>
+                <label class="toggle"><input type="checkbox" id="sCal" checked><span>Hiệu chuẩn màn trập ngay trước mỗi lượt quay <span class="muted">(dữ liệu chính xác hơn)</span></span></label>
+              </div>
+              <div class="plan" id="planText"></div>
+            </div>
+
+            <div class="group">
+              <div class="group-title">Loại dữ liệu</div>
+              <div class="seg full" id="kindSeg">
+                <button class="seg-btn active" data-kind="video">Video</button>
+                <button class="seg-btn" data-kind="timelapse">Ảnh định kỳ (timelapse)</button>
+              </div>
+              <div class="field-row" id="tlRow" hidden>
+                <span>Chụp mỗi</span>
+                <span class="inline-group"><input type="number" id="tlInterval" min="1" max="86400" value="10"><span class="muted small">giây</span></span>
+              </div>
+            </div>
+
+            <div class="group">
+              <div class="group-title">Chất lượng</div>
+              <label class="field"><span>Mẫu cấu hình nhanh</span>
+                <select id="qPreset">
+                  <option value="max">Tối đa — FFV1 lossless 960×720 + nhiệt độ thô (~37 GB/giờ)</option>
+                  <option value="max12">Tối đa 1440×1080 — FFV1 lossless (~70 GB/giờ, máy ~20 fps)</option>
+                  <option value="native">Gốc cảm biến — FFV1 lossless 120×90, không nội suy (~3 GB/giờ)</option>
+                  <option value="high">H.264 1920×1440 + nhiệt độ thô (~34 GB/giờ)</option>
+                  <option value="dataset">H.264 960×720 + nhiệt độ thô (~10 GB/giờ)</option>
+                  <option value="light">Nhẹ — H.264 480×360, không lưu nhiệt độ thô (~2 GB/giờ)</option>
+                  <option value="custom">Tuỳ chỉnh</option>
+                </select>
+              </label>
+              <label class="field"><span>Độ phân giải (kèm dung lượng ước tính mỗi giờ)</span><select id="qScale"></select></label>
+              <div class="field-row video-only"><span>FPS</span>
+                <select id="qFps"><option value="1">1 khung/giây</option><option value="2">2 khung/giây</option><option value="5">5 khung/giây</option><option value="10">10 khung/giây</option><option value="15">15 khung/giây</option><option value="20">20 khung/giây</option><option value="25">25 khung/giây (tối đa)</option></select>
+              </div>
+              <label class="field video-only"><span>Định dạng / codec</span><select id="qCodec"></select></label>
+              <div class="field video-only" id="qQualityRow" hidden>
+                <div class="field-head"><span>Chất lượng MJPEG</span><output id="qQualityOut">95</output></div>
+                <input type="range" id="qQuality" min="50" max="100" step="1" value="95">
+              </div>
+              <label class="toggle"><input type="checkbox" id="qSmooth" checked><span>Làm mịn khi phóng to (bicubic)</span></label>
+              <label class="toggle"><input type="checkbox" id="qOverlay" checked><span>Ghi thời gian, nhiệt độ tâm/max/min và thang màu lên hình</span></label>
+            </div>
+
+            <div class="group">
+              <div class="group-title">Dữ liệu &amp; độ an toàn khi quay dài</div>
+              <label class="toggle"><input type="checkbox" id="qRaw" checked><span id="qRawLabel">Lưu dữ liệu nhiệt độ thô từng pixel (.raw, không mất mát)</span></label>
+              <div class="field-row video-only"><span>Chia file mỗi</span>
+                <select id="qSplit"><option value="0">Không chia</option><option value="5">5 phút</option><option value="10">10 phút</option><option value="15">15 phút</option><option value="30">30 phút</option><option value="60">60 phút</option></select>
+              </div>
+              <div class="field-row video-only"><span>Khi ảnh tạm dừng</span>
+                <select id="qPolicy">
+                  <option value="realtime">Lặp khung cuối (đúng thời gian thực)</option>
+                  <option value="unique">Chỉ ghi khung mới</option>
+                </select>
+              </div>
+              <div class="field-row"><span>Hiệu chuẩn tự động</span><select class="calSel"></select></div>
+              <p class="hint" id="sizeHint"></p>
+            </div>
+          </fieldset>
+
+          <div class="rec-side">
+            <button class="rec-btn" id="recBtn">
+              <span class="rec-btn-icon"></span><span id="recBtnText">Bắt đầu ghi</span>
+            </button>
+            <dl class="kv rec-kv" id="recKv">
+              <dt>Trạng thái</dt><dd id="rkState">Sẵn sàng</dd>
+              <dt>Phiên</dt><dd id="rkSession" class="path">—</dd>
+              <dt>Đã chạy</dt><dd id="rkElapsed">—</dd>
+              <dt>Chu kỳ / đoạn</dt><dd id="rkCycle">—</dd>
+              <dt id="rkNextLabel">Chuyển tiếp</dt><dd id="rkNext">—</dd>
+              <dt>Số khung</dt><dd id="rkFrames">—</dd>
+              <dt>Dung lượng</dt><dd id="rkSize">—</dd>
+              <dt>Ổ đĩa trống</dt><dd id="rkFree">—</dd>
+            </dl>
+            <div class="rec-msg" id="rkMsg"></div>
+            <button class="btn small wide" id="btnOpenSession">Mở thư mục phiên ghi</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ PHOTO ============ -->
+      <div class="tab-pane" data-pane="photo" hidden>
+        <div class="rec-grid">
+          <div class="rec-config">
+            <div class="group">
+              <div class="group-title">Ảnh sẽ lưu</div>
+              <label class="toggle"><input type="checkbox" id="pPng" checked><span>Ảnh màu PNG (phóng to, giống trên màn hình)</span></label>
+              <label class="toggle"><input type="checkbox" id="pTiff" checked><span>TIFF nhiệt độ °C — độ phân giải gốc 120×90, mỗi pixel là nhiệt độ thật</span></label>
+              <label class="toggle"><input type="checkbox" id="pCsv"><span>CSV ma trận nhiệt độ (mở bằng Excel)</span></label>
+              <p class="hint">Luôn kèm 1 file .json chứa thời điểm chụp, cài đặt camera, nhiệt độ cảm biến.</p>
+            </div>
+            <div class="group">
+              <div class="group-title">Ảnh màu</div>
+              <label class="field"><span>Độ phân giải</span><select id="pScale"></select></label>
+              <label class="toggle"><input type="checkbox" id="pSmooth" checked><span>Làm mịn khi phóng to (bicubic)</span></label>
+              <label class="toggle"><input type="checkbox" id="pOverlay" checked><span>Ghi thời gian, nhiệt độ và thang màu lên ảnh</span></label>
+            </div>
+          </div>
+          <div class="rec-side">
+            <button class="rec-btn photo" id="photoBtn"><span class="cam-icon"></span><span>Chụp ngay</span></button>
+            <div class="last-photo" id="lastPhoto"><span class="muted">Chưa chụp ảnh nào trong phiên này.</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ FOLDER ============ -->
+      <div class="tab-pane" data-pane="folder" hidden>
+        <div class="folder-box">
+          <label class="field"><span>Thư mục lưu (outputs)</span>
+            <div class="path-row">
+              <input type="text" id="outDir" spellcheck="false">
+              <button class="btn small" id="btnBrowse">Chọn thư mục…</button>
+            </div>
+          </label>
+          <div class="btn-row">
+            <button class="btn small" id="btnApplyDir">Áp dụng đường dẫn đã nhập</button>
+            <button class="btn small" id="btnDefaultDir">Dùng mặc định (trong project)</button>
+            <button class="btn small" id="btnOpenRoot">Mở trong File Explorer</button>
+          </div>
+          <div class="tree" id="dirTree"></div>
+          <div class="disk" id="diskBar"><div class="disk-fill"></div></div>
+          <p class="hint" id="diskText"></p>
+        </div>
+      </div>
+
+      <!-- ============ HISTORY ============ -->
+      <div class="tab-pane" data-pane="history" hidden>
+        <div class="hist-head"><span class="group-title">Ảnh gần đây</span><button class="btn small" id="btnRefreshHist">Làm mới</button></div>
+        <div class="thumbs" id="thumbs"></div>
+        <div class="group-title">Phiên ghi gần đây</div>
+        <div class="sessions" id="sessions"></div>
+      </div>
+    </section>
+
+    <details class="card graph-card" id="graphCard" open>
+      <summary>
+        <span>Biểu đồ nhiệt độ theo thời gian</span>
+        <span class="graph-legend" id="graphLegend"></span>
+      </summary>
+      <div class="graph-tools">
+        <div class="seg small" role="group" aria-label="Khoảng thời gian">
+          <button class="seg-btn" data-win="60">1 phút</button>
+          <button class="seg-btn active" data-win="300">5 phút</button>
+          <button class="seg-btn" data-win="900">15 phút</button>
+          <button class="seg-btn" data-win="0">Tất cả</button>
+        </div>
+        <div class="spacer"></div>
+        <button class="btn small" id="btnGraphPause">Tạm dừng</button>
+        <button class="btn small" id="btnGraphClear">Xoá</button>
+        <button class="btn small" id="btnGraphCsv">Xuất CSV</button>
+      </div>
+      <div class="graph-wrap"><canvas id="graph"></canvas><div class="graph-tip" id="graphTip" hidden></div></div>
+    </details>
+  </section>
+
+  <aside class="sidebar">
+    <details class="card" open>
+      <summary>Bảng màu</summary>
+      <div class="palettes" id="paletteList"></div>
+    </details>
+
+    <details class="card" open>
+      <summary>Hệ số phát xạ</summary>
+      <label class="field">
+        <span>Vật liệu</span>
+        <select id="emissPreset"><option value="">Tuỳ chỉnh</option></select>
+      </label>
+      <div class="field">
+        <div class="field-head"><span>Phát xạ ε</span><output id="emissOut">0.95</output></div>
+        <input type="range" id="emissRange" min="0.10" max="1.00" step="0.01" value="0.95">
+      </div>
+      <label class="field inline">
+        <span>Nhiệt độ môi trường (°C)</span>
+        <input type="number" id="ambientInput" min="-40" max="100" step="0.5" value="22">
+      </label>
+      <p class="hint">Kim loại bóng phản xạ nhiều, cần ε thấp. Da người ≈ 0.98.</p>
+    </details>
+
+    <details class="card" open>
+      <summary>Hình ảnh</summary>
+      <div class="field">
+        <div class="field-head"><span>Độ sáng</span><output id="brightOut">0</output></div>
+        <input type="range" id="brightRange" min="-20" max="20" step="1" value="0">
+      </div>
+      <div class="field">
+        <div class="field-head"><span>Độ tương phản</span><output id="contrastOut">128</output></div>
+        <input type="range" id="contrastRange" min="64" max="255" step="1" value="128">
+      </div>
+      <div class="field">
+        <div class="field-head"><span>Lọc nhiễu theo thời gian</span><output id="tffOut">5</output></div>
+        <input type="range" id="tffRange" min="1" max="60" step="1" value="5">
+      </div>
+      <label class="toggle"><input type="checkbox" id="optSmooth" checked><span>Làm mịn ảnh (nội suy)</span></label>
+      <label class="toggle"><input type="checkbox" id="optLock"><span>Khoá dải màu</span></label>
+      <label class="toggle"><input type="checkbox" id="optFlip"><span>Lật ngang</span></label>
+      <div class="field inline">
+        <span>Xoay</span>
+        <div class="seg small" id="rotSeg">
+          <button class="seg-btn active" data-rot="0">0°</button>
+          <button class="seg-btn" data-rot="90">90°</button>
+          <button class="seg-btn" data-rot="180">180°</button>
+          <button class="seg-btn" data-rot="270">270°</button>
+        </div>
+      </div>
+      <button class="btn small wide" id="btnResetImg">Khôi phục mặc định</button>
+    </details>
+
+    <details class="card">
+      <summary>Lớp phủ</summary>
+      <label class="toggle"><input type="checkbox" id="ovCross" checked><span>Tâm ngắm + nhiệt độ tâm</span></label>
+      <label class="toggle"><input type="checkbox" id="ovMinMax" checked><span>Điểm nóng / lạnh nhất</span></label>
+      <label class="toggle"><input type="checkbox" id="ovScale" checked><span>Thang màu</span></label>
+      <label class="toggle"><input type="checkbox" id="ovCursor" checked><span>Nhiệt độ tại con trỏ</span></label>
+      <div class="field inline">
+        <span>Đơn vị</span>
+        <div class="seg small" id="unitSeg">
+          <button class="seg-btn active" data-unit="C">°C</button>
+          <button class="seg-btn" data-unit="F">°F</button>
+        </div>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary>Điểm đo <span class="badge" id="probeCount">0</span></summary>
+      <ul class="probe-list" id="probeList"><li class="empty">Nhấp lên ảnh để đặt tối đa 10 điểm đo.</li></ul>
+      <button class="btn small wide" id="btnClearProbes">Xoá tất cả điểm</button>
+    </details>
+
+    <details class="card">
+      <summary>Đường đẳng nhiệt</summary>
+      <label class="toggle"><input type="checkbox" id="isoOn"><span>Bật tô vùng theo ngưỡng</span></label>
+      <div class="field inline">
+        <span>Tô vùng</span>
+        <div class="seg small" id="isoModeSeg">
+          <button class="seg-btn active" data-iso="above">Trên ngưỡng</button>
+          <button class="seg-btn" data-iso="below">Dưới ngưỡng</button>
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-head"><span>Ngưỡng</span><output id="isoOut">40.0°C</output></div>
+        <input type="range" id="isoRange" min="-20" max="400" step="0.5" value="40">
+      </div>
+      <label class="field inline"><span>Màu tô</span><input type="color" id="isoColor" value="#00ff9c"></label>
+    </details>
+
+    <details class="card">
+      <summary>Cảnh báo nhiệt độ <span class="badge off" id="alarmBadge">tắt</span></summary>
+      <label class="field">
+        <span>Nguồn đo</span>
+        <select id="alarmSource"></select>
+      </label>
+      <div class="field-row">
+        <label class="toggle"><input type="checkbox" id="alarmHighOn"><span>Quá cao ≥</span></label>
+        <input type="number" id="alarmHigh" value="60" step="0.5" min="-20" max="400">
+      </div>
+      <div class="field-row">
+        <label class="toggle"><input type="checkbox" id="alarmLowOn"><span>Quá thấp ≤</span></label>
+        <input type="number" id="alarmLow" value="0" step="0.5" min="-20" max="400">
+      </div>
+      <div class="field-row">
+        <span class="muted">Độ trễ (°C)</span>
+        <input type="number" id="alarmHyst" value="0.5" step="0.1" min="0" max="20">
+      </div>
+      <label class="toggle"><input type="checkbox" id="alarmSound" checked><span>Phát âm thanh</span></label>
+    </details>
+
+    <details class="card" open>
+      <summary>Camera</summary>
+      <dl class="kv" id="camInfo">
+        <dt>Cảm biến FPA</dt><dd id="kvFpa">—</dd>
+        <dt>Màn trập</dt><dd id="kvShutter">—</dd>
+        <dt>Thấu kính</dt><dd id="kvLens">—</dd>
+        <dt>Dải đo</dt><dd id="kvRange">—</dd>
+        <dt>Hiệu chuẩn tiếp</dt><dd id="kvCal">—</dd>
+        <dt>Mẫu máy</dt><dd id="kvModel">—</dd>
+        <dt>Số serial</dt><dd id="kvSerial">—</dd>
+        <dt>Firmware</dt><dd id="kvFw">—</dd>
+      </dl>
+      <label class="field">
+        <span>Hiệu chuẩn tự động</span>
+        <select class="calSel"></select>
+      </label>
+      <p class="hint">Mỗi lần hiệu chuẩn, camera đóng màn trập và ảnh đứng ~3 giây. Giãn chu kỳ thì ít bị đứng hơn nhưng sai số có thể tăng nhẹ giữa hai lần hiệu chuẩn.</p>
+      <div class="btn-row">
+        <button class="btn small" id="btnShutter2">Hiệu chuẩn màn trập</button>
+        <button class="btn small" id="btnNuc">NUC đầy đủ</button>
+      </div>
+    </details>
+  </aside>
+</main>
+
+<dialog id="helpDialog" class="dialog">
+  <form method="dialog">
+    <h2>Phím tắt &amp; thao tác</h2>
+    <div class="shortcuts">
+      <div><kbd>P</kbd> / <kbd>Shift</kbd>+<kbd>P</kbd></div><div>Bảng màu tiếp / trước</div>
+      <div><kbd>M</kbd></div><div>Bật/tắt chế độ Mosaic</div>
+      <div><kbd>L</kbd></div><div>Khoá / mở khoá dải màu</div>
+      <div><kbd>F</kbd></div><div>Lật ngang</div>
+      <div><kbd>R</kbd></div><div>Xoay 90°</div>
+      <div><kbd>S</kbd></div><div>Hiệu chuẩn màn trập</div>
+      <div><kbd>C</kbd></div><div>Chụp ảnh (lưu vào thư mục photos)</div>
+      <div><kbd>V</kbd></div><div>Bắt đầu / dừng ghi theo cấu hình đã chọn</div>
+      <div><kbd>G</kbd></div><div>Ẩn / hiện biểu đồ</div>
+      <div><kbd>I</kbd></div><div>Bật / tắt đẳng nhiệt</div>
+      <div><kbd>+</kbd> / <kbd>-</kbd></div><div>Tăng / giảm độ sáng</div>
+      <div><kbd>A</kbd> / <kbd>Shift</kbd>+<kbd>A</kbd></div><div>Tăng / giảm tương phản</div>
+      <div><kbd>Esc</kbd></div><div>Xoá vùng chọn</div>
+      <div><kbd>Del</kbd></div><div>Xoá mọi điểm đo</div>
+      <div>Nhấp chuột</div><div>Đặt điểm đo (tối đa 10)</div>
+      <div>Kéo chuột</div><div>Chọn vùng ROI để xem thống kê</div>
+      <div>Chuột phải</div><div>Xoá điểm đo gần nhất / vùng chọn</div>
+    </div>
+    <div class="dialog-actions"><button class="btn primary">Đóng</button></div>
+  </form>
+</dialog>
+
+<dialog id="folderDialog" class="dialog wide">
+  <h2>Chọn thư mục lưu</h2>
+  <div class="path-row">
+    <input type="text" id="fbPath" spellcheck="false">
+    <button class="btn small" id="fbGo">Đi</button>
+  </div>
+  <div class="fb-drives" id="fbDrives"></div>
+  <div class="fb-list" id="fbList"></div>
+  <div class="path-row">
+    <input type="text" id="fbNewName" placeholder="Tên thư mục mới, ví dụ ThermalDataset">
+    <button class="btn small" id="fbMkdir">Tạo thư mục</button>
+  </div>
+  <p class="hint">Bên trong thư mục được chọn sẽ tự tạo 2 thư mục con <b>photos</b> và <b>videos</b>.</p>
+  <div class="dialog-actions">
+    <button class="btn" id="fbCancel">Huỷ</button>
+    <button class="btn primary" id="fbChoose">Chọn thư mục này</button>
+  </div>
+</dialog>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

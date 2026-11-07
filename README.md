@@ -20,6 +20,7 @@ TATO v2 là một framework lựa chọn cấu hình huấn luyện **Thermal-Aw
 10. [Định dạng JSON Input / Output của TATO](#10-định-dạng-json-input--output-của-tato)
 11. [Kết quả Thực nghiệm, Benchmark & Ablation Study](#11-kết-quả-thực-nghiệm-benchmark--ablation-study)
 12. [Hướng dẫn Vận hành Chi tiết (CLI Manual)](#12-hướng-dẫn-vận-hành-chi-tiết-cli-manual)
+13. [`collect_dataset/` — Ứng dụng Thu thập Dữ liệu Camera Nhiệt (Web & Desktop)](#13-collect_dataset--ứng-dụng-thu-thập-dữ-liệu-camera-nhiệt-web--desktop)
 
 ---
 
@@ -130,6 +131,16 @@ flowchart TD
 
 ```text
 tato_thermal_research/
+├── collect_dataset/                   # Ứng dụng thu thập dữ liệu camera nhiệt UTi120 (độc lập, xem Mục 13)
+│   ├── start_web.bat                  # Nhấp đúp: tự tìm Python, tạo .venv, cài thư viện, mở giao diện web
+│   ├── run_desktop.bat                # Nhấp đúp: mở ứng dụng desktop PyQt6
+│   ├── scripts/setup_env.bat          # Script dùng chung: tìm Python ≥ 3.10, tạo .venv, cài requirements
+│   ├── requirements.txt               # Thư viện cho bản web (FastAPI, OpenCV, pyusb, ...)
+│   ├── requirements-desktop.txt       # Thư viện cho bản desktop (thêm PyQt6, pyqtgraph)
+│   ├── uti120/                        # Driver USB, xử lý ảnh, hiệu chuẩn, app desktop
+│   │   └── web/                       # Server web + engine thu ảnh + bộ ghi dữ liệu (recorder.py)
+│   ├── docs/                          # Tài liệu kỹ thuật & reverse engineering giao thức USB
+│   └── outputs/                       # (không đưa lên git) photos/ và videos/ do ứng dụng ghi ra
 ├── data/
 │   ├── raw/
 │   │   └── mock_ent/                  # Dữ liệu ảnh nội soi giả lập & manifest.csv cho dry-run
@@ -359,6 +370,10 @@ data/thermal_collection/
 └── radiometric_tiffs/         # Thư mục lưu trữ riêng các tệp TIFF đo phóng xạ phục vụ nghiên cứu
 ```
 
+> **Thu thập dataset dài (video + nhiệt độ thô từng pixel, hẹn giờ, chu kỳ ON/OFF)**: dùng ứng dụng
+> [`collect_dataset/`](collect_dataset/) có giao diện web — xem [Mục 13](#13-collect_dataset--ứng-dụng-thu-thập-dữ-liệu-camera-nhiệt-web--desktop).
+> `scripts/collect_thermal_data.py` phù hợp cho chụp snapshot / ghi log nhiệt độ ngắn bằng dòng lệnh.
+
 ---
 
 ## 9. Cơ chế Điều phối Thích ứng (Adaptive Training Controller)
@@ -532,7 +547,11 @@ pytest -v
 ```
 
 ### Bước 2: Thu thập Dữ liệu bằng Camera Nhiệt UNI-T UTi120
-Sử dụng công cụ thu thập chuyên dụng:
+**Cách A — Giao diện web `collect_dataset/` (khuyến nghị cho quay dataset dài):** nhấp đúp
+`collect_dataset\start_web.bat`, trình duyệt tự mở `http://127.0.0.1:8120`. Chi tiết tại
+[Mục 13](#13-collect_dataset--ứng-dụng-thu-thập-dữ-liệu-camera-nhiệt-web--desktop).
+
+**Cách B — Công cụ dòng lệnh** (snapshot / log nhiệt độ ngắn):
 - **Kiểm tra thông tin kết nối thiết bị:**
   ```powershell
   python scripts/collect_thermal_data.py --mode info
@@ -632,3 +651,152 @@ python scripts/plot_paper_figures.py
 - `fig3_surrogate_accuracy`: Đồ thị tương quan giữa giá trị dự báo và thực tế (Predicted vs Actual) của bộ Surrogate Predictors.
 - `fig4_feature_importance`: Biểu đồ xếp hạng tầm quan trọng của các đặc trưng (Feature Importance Ranking).
 - `fig5_ablation_comparison`: Biểu đồ cột so sánh định lượng các kịch bản nghiên cứu bóc tách (Ablation Study).
+
+---
+
+## 13. `collect_dataset/` — Ứng dụng Thu thập Dữ liệu Camera Nhiệt (Web & Desktop)
+
+`collect_dataset/` là một ứng dụng **độc lập** để thu thập dữ liệu từ camera nhiệt **UNI-T UTi120** (USB-C, cảm biến 120×90, ~24 khung/giây, dải −20 → 400 °C). Ứng dụng có giao diện web chạy trên máy tính cắm camera, cho phép xem trực tiếp, đo nhiệt độ, chụp ảnh và **quay dataset dài hàng giờ** với đầy đủ dữ liệu nhiệt độ từng pixel và ghi chú cấu hình.
+
+| | `collect_dataset/` (Mục này) | `scripts/collect_thermal_data.py` (Bước 2 – Cách B) |
+|---|---|---|
+| Giao diện | Web (trình duyệt) + desktop PyQt6 | Dòng lệnh |
+| Phù hợp | Quay video/dataset dài, hẹn giờ, chu kỳ ON/OFF, chụp ảnh thủ công | Snapshot nhanh, log nhiệt độ theo thời gian |
+| Dữ liệu | Video, nhiệt độ thô từng pixel (`.raw`), CSV từng khung, TIFF °C, NOTE.txt | PNG + TIFF, CSV log |
+| Môi trường | `.venv` riêng trong `collect_dataset/` (không cần PyTorch) | `.venv` của TATO ở thư mục gốc |
+
+> ⚠️ **Mỗi thời điểm chỉ một chương trình được dùng camera.** Tắt server `collect_dataset` trước khi chạy `scripts/collect_thermal_data.py` / profiling có camera, và ngược lại.
+
+### 13.1. Cài đặt (một lần)
+
+1. **Driver WinUSB cho camera** (bắt buộc trên Windows): cắm camera → mở [Zadig](https://zadig.akeo.ie/) → *Options → List All Devices* → chọn **UNI-T UTi120Mobile** (USB ID `5656` / `1201`) → chọn **WinUSB** → *Install / Replace Driver*.
+2. **Python ≥ 3.10** (đã kiểm thử với 3.10.11). Nếu máy chưa có, `start_web.bat` sẽ đề nghị cài Python 3.12 tự động qua `winget`.
+
+Không cần cài thư viện thủ công — file `.bat` tự tạo `collect_dataset\.venv` và cài theo `requirements.txt` (chỉ cài lại khi file requirements thay đổi).
+
+### 13.2. Khởi chạy
+
+| Cách chạy | Lệnh |
+|---|---|
+| Giao diện web (khuyến nghị) | Nhấp đúp `collect_dataset\start_web.bat` → trình duyệt mở `http://127.0.0.1:8120` |
+| Chạy thử không cần camera | `collect_dataset\start_web.bat --demo` (cảnh nhiệt giả lập) |
+| Mở cho điện thoại / máy khác trong LAN | `collect_dataset\start_web.bat --host 0.0.0.0` |
+| Đổi cổng / không tự mở trình duyệt | `--port 9000`, `--no-browser` |
+| Ứng dụng desktop PyQt6 (bản gốc) | Nhấp đúp `collect_dataset\run_desktop.bat` |
+| Chạy thủ công | `cd collect_dataset` → `.venv\Scripts\activate` → `python -m uti120.web` |
+
+Server tự kết nối lại khi rút/cắm camera, nên có thể mở trang web trước rồi mới cắm camera. Dừng server bằng **Ctrl+C** hoặc đóng cửa sổ dòng lệnh (phiên ghi đang chạy sẽ được đóng file an toàn trước khi thoát).
+
+### 13.3. Giao diện xem & đo
+
+- Ảnh nhiệt trực tiếp với 6 bảng màu (Iron, Rainbow, White Hot, Black Hot, Jet, Inferno) và chế độ **Mosaic** xem cả 6 bảng màu cùng lúc.
+- Tâm ngắm + nhiệt độ tâm, điểm **nóng nhất / lạnh nhất**, thang màu, nhiệt độ tại con trỏ.
+- Tối đa **10 điểm đo** (nhấp chuột), **vùng ROI** (kéo chuột) với nhiệt độ tâm / trung bình / max / min / ΔT.
+- **Đường đẳng nhiệt** (tô vùng trên/dưới ngưỡng), **cảnh báo nhiệt độ** cao/thấp có âm thanh và độ trễ.
+- **Biểu đồ nhiệt độ theo thời gian** (xuất CSV), hệ số phát xạ theo vật liệu, nhiệt độ môi trường, độ sáng/tương phản, lọc nhiễu, xoay/lật, giao diện sáng/tối, dùng được trên điện thoại.
+- Phím tắt: nhấn **H** trong giao diện để xem đầy đủ.
+
+### 13.4. Panel "Lưu dữ liệu"
+
+Mọi thao tác lưu chạy **phía server**: đóng trình duyệt không làm dừng phiên ghi.
+
+**Thư mục lưu** — mặc định `collect_dataset/outputs/`, đổi được bằng hộp thoại chọn thư mục (hoặc gõ đường dẫn, hỗ trợ thư mục có dấu tiếng Việt). Bên trong luôn có `photos/` và `videos/`. Có thể trỏ thẳng tới `data/thermal_collection/` của TATO nếu muốn gom chung dữ liệu.
+
+**Chụp ảnh** (nút *Chụp* hoặc phím **C**), mỗi lần lưu:
+- `IMG_<thời gian>_color.png` — ảnh màu, độ phân giải chọn từ 120×90 tới 1920×1440, có thể ghi thời gian/nhiệt độ/thang màu lên ảnh;
+- `IMG_<thời gian>_temp.tiff` — **float32 °C ở độ phân giải gốc 120×90** (mỗi pixel là nhiệt độ thật, mở bằng ImageJ/Fiji, QGIS, MATLAB, Python);
+- `IMG_<thời gian>_temp.csv` (tuỳ chọn) — ma trận nhiệt độ mở bằng Excel;
+- `IMG_<thời gian>.json` — thời điểm chụp, thiết bị, toàn bộ cài đặt, nhiệt độ cảm biến.
+
+**Quay** — 3 chế độ:
+
+| Chế độ | Mô tả |
+|---|---|
+| **Thủ công** | Bấm *Bắt đầu ghi* → bấm *Dừng*. |
+| **Hẹn giờ** | Bắt đầu ngay hoặc vào một thời điểm; kết thúc sau một khoảng thời gian hoặc vào một thời điểm. |
+| **Chu kỳ** | Quay **ON** x phút → nghỉ **OFF** y phút → lặp N lần hoặc đến khi dừng. Tuỳ chọn hiệu chuẩn màn trập ngay trước mỗi lượt quay. |
+
+Mỗi chế độ ghi được **video** hoặc **ảnh định kỳ (timelapse)**. Cấu hình chất lượng:
+- **13 mức độ phân giải** 120×90 → 1920×1440, mỗi mức hiển thị **dung lượng ước tính GB/giờ** và cảnh báo nếu máy không mã hoá kịp FPS đã chọn;
+- **Codec**: H.264 (MP4), MPEG-4 (MP4), MJPEG (AVI, chỉnh chất lượng), **FFV1 lossless** (MKV, không mất dữ liệu);
+- **FPS** 1 → 25; làm mịn khi phóng to; ghi thời gian + nhiệt độ lên video;
+- **Lưu nhiệt độ thô từng pixel** (`.raw`, không mất mát) — nên luôn bật khi thu dataset;
+- **Chia file** mỗi 5–60 phút; chọn cách xử lý khi ảnh tạm dừng (lặp khung cuối để giữ đúng thời gian thực, hoặc chỉ ghi khung mới);
+- **Chu kỳ hiệu chuẩn tự động**: 1 / 2 / 5 / 10 phút hoặc chỉ khi cảm biến trôi nhiệt.
+
+Dung lượng **đo thực tế** với camera UTi120 ở 25 fps (chỉ phần video; file `.raw` thêm **~1,9 GB/giờ**):
+
+| Độ phân giải | H.264 | MJPEG (q95) | FFV1 lossless | FFV1 lossless, không làm mịn |
+|---|---|---|---|---|
+| 120×90 (gốc) | 0,1 GB/h | 0,25 GB/h | 1,5 GB/h | 1,5 GB/h |
+| 480×360 | 2 GB/h | 1,7 GB/h | 12 GB/h | 4,2 GB/h |
+| 720×540 | 4,3 GB/h | 2,9 GB/h | 22 GB/h | 5,8 GB/h |
+| 960×720 | 7,9 GB/h | 4,2 GB/h | 31–35 GB/h | 7,1 GB/h |
+| 1440×1080 | 16 GB/h | 7,3 GB/h | 67 GB/h *(máy chỉ đạt ~20 fps)* | 9,7 GB/h |
+| 1920×1440 | 32 GB/h | 11 GB/h | 105 GB/h *(~12 fps)* | 12 GB/h *(~20 fps)* |
+
+> Cảm biến chỉ có **120×90 điểm ảnh**; các độ phân giải lớn hơn là phóng to để xem rõ, **không thêm thông tin**. Dữ liệu đầy đủ nhất của thiết bị nằm trong file `.raw` (khi quay) và TIFF °C (khi chụp). Mặc định: **FFV1 lossless 960×720, 25 fps + `.raw`** (~33 GB/giờ).
+
+### 13.5. Cấu trúc dữ liệu đầu ra
+
+```text
+collect_dataset/outputs/                      # hoặc thư mục bạn chọn
+├── photos/
+│   ├── IMG_20261107_143512_123_color.png
+│   ├── IMG_20261107_143512_123_temp.tiff     # float32 °C, 120x90
+│   ├── IMG_20261107_143512_123.json
+│   └── TL_20261107_150929_timer/             # phiên ảnh định kỳ (timelapse)
+└── videos/
+    └── REC_20261107_150915_sequence/         # một thư mục cho mỗi phiên ghi
+        ├── NOTE.txt                          # mô tả dễ đọc: chế độ, giờ bắt đầu/kết thúc, cấu hình, cài đặt camera, danh sách đoạn
+        ├── session.json                      # nội dung tương tự, dạng máy đọc
+        ├── events.csv                        # hiệu chuẩn, đổi cài đặt, mất kết nối, chia file, khung bị bỏ...
+        ├── seg001_20261107_150918.mkv        # video đoạn 1
+        ├── seg001_20261107_150918_frames.csv # 1 dòng = 1 khung trong video
+        ├── seg001_20261107_150918_temps.raw  # nhiệt độ từng pixel của từng khung
+        └── seg002_...                        # đoạn tiếp theo (chu kỳ ON kế tiếp hoặc file được chia)
+```
+
+Tên file luôn chứa thời gian cục bộ tới mili-giây (`YYYYMMDD_HHMMSS_mmm`); thời gian trong CSV/JSON theo ISO 8601 có múi giờ.
+
+**Các cột của `*_frames.csv`**: `frame_index`, `time_iso`, `unix_time` (thời điểm ghi khung), `camera_frame_time_iso` (thời điểm camera tạo khung), `camera_seq`, `is_new_frame` (0 = lặp lại khung trước), `calibrating` (1 = camera đang hiệu chuẩn), `width`, `height`, `center_c`, `max_c`, `min_c`, `mean_c`, `fpa_c`, `shutter_c`, `lens_c`, `range`.
+
+**Định dạng `*_temps.raw`**: int16 little-endian, `nhiệt độ °C = giá trị / 50`, mỗi khung `height × width` giá trị, cùng hướng xoay/lật với video, số khung = số dòng của `*_frames.csv`. Đọc bằng Python:
+
+```python
+import numpy as np, pandas as pd
+
+frames = pd.read_csv("seg001_20261107_150918_frames.csv")
+h, w = int(frames.height[0]), int(frames.width[0])
+temps = np.fromfile("seg001_20261107_150918_temps.raw", "<i2").reshape(-1, h, w) / 50.0   # (N, 90, 120) °C
+
+clean = temps[(frames.is_new_frame == 1) & (frames.calibrating == 0)]                    # bỏ khung lặp / đang hiệu chuẩn
+```
+
+### 13.6. Hiệu chuẩn màn trập (hiện tượng "đứng hình")
+
+Cảm biến nhiệt cần định kỳ đóng màn trập để hiệu chuẩn (mặc định mỗi 60 giây khi camera đã ấm). Trong ~**3 giây** đó ảnh đứng yên; giao diện hiện badge *"Đang hiệu chuẩn màn trập"*. Đây là đặc tính phần cứng, không phải lỗi:
+- Khi quay, các khung trong lúc này được đánh dấu `is_new_frame = 0`, `calibrating = 1` trong `*_frames.csv` và ghi sự kiện vào `events.csv`, nên dễ lọc khi xử lý dataset.
+- Có thể giãn chu kỳ (2 / 5 / 10 phút) trong thẻ *Camera* để giảm số lần đứng hình, đổi lại sai số nhiệt độ có thể tăng nhẹ giữa hai lần hiệu chuẩn.
+- Ở chế độ **Chu kỳ**, bật *"Hiệu chuẩn trước mỗi lượt quay"* để mỗi đoạn bắt đầu với hiệu chuẩn mới.
+
+### 13.7. Khuyến nghị khi quay dataset dài
+
+- Luôn bật **Lưu dữ liệu nhiệt độ thô (.raw)**; dùng video để xem/gán nhãn, dùng `.raw` để huấn luyện/phân tích.
+- Bật **Chia file** (mặc định 10 phút) để một sự cố không làm hỏng cả phiên; ưu tiên MKV/AVI hơn MP4 nếu máy có thể bị tắt đột ngột.
+- Kiểm tra dòng ước tính dung lượng và **số giờ ổ đĩa còn chạy được** trước khi bấm ghi. Phiên ghi tự dừng an toàn khi ổ đĩa còn dưới 1 GB.
+- Chọn mức độ phân giải/codec không có cảnh báo "máy chỉ đạt ~N fps"; nếu thấy dòng *BỎ khung* hoặc hàng đợi tăng, giảm độ phân giải, FPS hoặc chuyển sang H.264. Tránh chạy song song các tác vụ nặng CPU (ví dụ huấn luyện mô hình) trên cùng máy khi quay FFV1 độ phân giải cao.
+- Máy tính không vào chế độ ngủ trong khi có phiên ghi; nên cắm sạc và tắt cập nhật tự khởi động lại của Windows khi quay qua đêm.
+- Cắm camera trực tiếp vào máy (không qua hub).
+
+### 13.8. Xử lý sự cố
+
+| Hiện tượng | Cách xử lý |
+|---|---|
+| Trang web báo *"Đang tìm camera"* | Kiểm tra driver WinUSB (Zadig), cắm thẳng vào máy, thử lật đầu USB-C, tắt app desktop / script khác đang dùng camera. |
+| `start_web.bat` báo không tìm thấy Python | Cài Python ≥ 3.10 từ python.org (tick *Add python.exe to PATH*) hoặc đồng ý cài qua winget. |
+| Cài thư viện thất bại | Kiểm tra mạng rồi chạy lại; có thể xoá `collect_dataset\.venv` để cài lại từ đầu. |
+| Cổng 8120 bận | Server tự chọn cổng trống kế tiếp và in ra địa chỉ mới. |
+| Dòng *BỎ khung* khi đang quay | Máy mã hoá không kịp — giảm độ phân giải/FPS, tắt làm mịn, hoặc chọn H.264. |
+
+Tài liệu kỹ thuật của driver/giao thức USB: [`collect_dataset/docs/`](collect_dataset/docs/) và [`collect_dataset/README.md`](collect_dataset/README.md).

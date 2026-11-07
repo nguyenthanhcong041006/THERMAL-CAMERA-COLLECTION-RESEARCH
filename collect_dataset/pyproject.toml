@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "uti120"
+version = "1.0.0"
+description = "UNI-T UTi120 Mobile Thermal Camera – USB viewer and analysis tool"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = [
+    "pyusb>=1.2,<2",
+    "libusb-package>=1.0.26; sys_platform == 'win32'",
+    "numpy>=1.24,<3",
+    "opencv-python>=4.8",
+    "scipy>=1.11,<2",
+    "PyQt6>=6.5,<7",
+    "pyqtgraph>=0.13.4,<1",
+    "PyOpenGL>=3.1,<4",
+    "tifffile>=2023.7",
+]
+
+[project.optional-dependencies]
+web = ["fastapi>=0.110", "uvicorn>=0.27", "websockets>=12"]
+dev = ["ruff", "mypy"]
+
+[tool.setuptools.packages.find]
+include = ["uti120*"]
+
+[tool.setuptools.package-data]
+uti120 = ["data/*.npy"]
+"uti120.web" = ["static/*"]
+
+[project.scripts]
+uti120 = "uti120.viewer:main"
+uti120-web = "uti120.web.server:main"
