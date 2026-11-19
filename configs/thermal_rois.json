@@ -1,0 +1,45 @@
+{
+  "camera_model": "UNI-T UTi120Mobile",
+  "resolution": {
+    "width": 120,
+    "height": 90
+  },
+  "default_hotspot_threshold_c": 50.0,
+  "rois": {
+    "gpu_backplate": {
+      "description": "Area directly above GPU die and VRAM on motherboard/backplate",
+      "x1": 30,
+      "y1": 25,
+      "x2": 65,
+      "y2": 60
+    },
+    "gpu_heatsink": {
+      "description": "Main copper/aluminum heatsink and fin block",
+      "x1": 65,
+      "y1": 20,
+      "x2": 95,
+      "y2": 55
+    },
+    "gpu_exhaust": {
+      "description": "Air vent where heated air leaves the chassis",
+      "x1": 95,
+      "y1": 15,
+      "x2": 118,
+      "y2": 45
+    },
+    "cpu_heatsink": {
+      "description": "CPU cooling module and surrounding VRM",
+      "x1": 10,
+      "y1": 20,
+      "x2": 35,
+      "y2": 55
+    },
+    "enclosure": {
+      "description": "Overall laptop bottom shell or desktop side panel",
+      "x1": 5,
+      "y1": 5,
+      "x2": 115,
+      "y2": 85
+    }
+  }
+}

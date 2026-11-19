@@ -96,6 +96,9 @@ class MockHardwareMonitor:
             "gpu_clock_mhz": round(clock, 1),
             "gpu_util": round(min(1.0, max(0.0, target_util)), 4),
             "gpu_mem_util": round(min(1.0, max(0.0, target_util * 0.8)), 4),
+            "gpu_mem_clock_mhz": 6000.0,
+            "gpu_fan_speed_pct": round(min(100.0, max(20.0, (sensor_temp - 40.0) * 2.0)), 1),
+            "gpu_power_limit_w": 60.0,
             "gpu_mem_used_gb": round(1.2 + 2.0 * (target_util ** 0.5), 2),
             "gpu_mem_total_gb": 4.0,
             **throttle_state

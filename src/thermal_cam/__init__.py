@@ -17,6 +17,7 @@ from .camera import UTi120Camera
 from .processor import FrameProcessor
 from .palettes import apply_palette
 from .tiff_export import write_radiometric_tiff
+from .roi import ThermalROIExtractor, load_default_rois
 
 
 class ThermalCollector:
@@ -37,6 +38,7 @@ class ThermalCollector:
         self.processor.palette_idx = palette_idx
         self.processor.emissivity = emissivity
         self.processor.ambient_temp = ambient_temp_c
+        self.roi_extractor = ThermalROIExtractor()
         self.is_connected = False
 
         if auto_connect:
@@ -60,18 +62,22 @@ class ThermalCollector:
         """
         Captures a single thermal frame and returns (temp_map, stats_dict).
         temp_map: 90x120 float32 array in °C.
+        Includes full-frame stats and spatial ROI metrics.
         """
         if self.is_connected and not force_mock and self.camera is not None:
             raw = self.camera.request_frame()
             if raw is not None:
                 self.processor.process_frame(raw)
                 temp_map = np.asarray(self.processor._temp_map, dtype=np.float32)
+                roi_stats = self.roi_extractor.extract_spatial_features(temp_map)
                 return temp_map, {
                     "min_temp": float(self.processor.min_temp),
                     "max_temp": float(self.processor.max_temp),
                     "center_temp": float(self.processor.center_temp),
                     "mean_temp": float(np.mean(temp_map)),
-                    "is_mock": False
+                    "temp_variance": float(np.var(temp_map)),
+                    "is_mock": False,
+                    "rois": roi_stats
                 }
 
         # Mock frame generation for testing / dev without physical camera attached
@@ -90,12 +96,15 @@ class ThermalCollector:
         self.processor.max_temp = float(mock_temp_map.max())
         self.processor.center_temp = float(mock_temp_map[int(center_y), int(center_x)])
 
+        roi_stats = self.roi_extractor.extract_spatial_features(mock_temp_map)
         return mock_temp_map, {
             "min_temp": round(float(mock_temp_map.min()), 1),
             "max_temp": round(float(mock_temp_map.max()), 1),
             "center_temp": round(float(mock_temp_map[int(center_y), int(center_x)]), 1),
             "mean_temp": round(float(np.mean(mock_temp_map)), 1),
-            "is_mock": True
+            "temp_variance": round(float(np.var(mock_temp_map)), 2),
+            "is_mock": True,
+            "rois": roi_stats
         }
 
     def save_capture(

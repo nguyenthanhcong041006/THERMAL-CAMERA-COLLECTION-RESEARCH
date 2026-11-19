@@ -286,20 +286,33 @@ Tại thời điểm $t=0$, vector đặc trưng đầu vào của Static Predic
 | | `config_backbone_*` | Binary | 0 / 1 | One-hot encoding 4 kiến trúc: EfficientNet-B0, MobileNetV3-Small, ResNet-18, ResNet-50 |
 | **Phần cứng** | `hardware_gpu_vram_gb` | Float | GB | Dung lượng bộ nhớ đồ họa VRAM khả dụng |
 | | `hardware_ram_gb` | Float | GB | Dung lượng bộ nhớ hệ thống RAM khả dụng |
+| | `hardware_gpu_power_limit_w` | Float | W | Mức công suất tối đa cho phép của GPU |
 | **Dataset** | `dataset_num_train_images` | Float | Ảnh | Số lượng mẫu ảnh trong tập huấn luyện |
 | | `dataset_num_val_images` | Float | Ảnh | Số lượng mẫu ảnh trong tập validation |
-| | `dataset_num_classes` | Float | Lớp | Số lượng phân loại bệnh lý tai mũi họng (ví dụ 20 hoặc 5) |
+| | `dataset_num_classes` | Float | Lớp | Số lượng phân loại bệnh lý tai mũi họng hoặc benchmark |
 | **Nhiệt độ trước chạy** | `pre_run_gpu_temp_current_c` | Float | °C | Nhiệt độ GPU tức thời tại thời điểm $t=0$ |
 | | `pre_run_gpu_temp_mean_60s_c` | Float | °C | Nhiệt độ GPU trung bình trong 60 giây nghỉ/idle trước chạy |
 | | `pre_run_gpu_temp_max_60s_c` | Float | °C | Nhiệt độ GPU đỉnh điểm trong 60 giây trước chạy |
 | | `pre_run_gpu_temp_slope_60s_c_per_s` | Float | °C/s | Tốc độ biến thiên nhiệt GPU trong 60s (tính bằng OLS) |
 | | `pre_run_cpu_temp_current_c` | Float | °C | Nhiệt độ CPU tại thời điểm bắt đầu |
 | | `pre_run_ambient_temp_c` | Float | °C | Nhiệt độ môi trường phòng thí nghiệm |
+| **Ảnh nhiệt hồng ngoại (IR)** | `pre_run_surface_temp_mean_c` | Float | °C | Nhiệt độ trung bình bề mặt thiết bị (ROI/chassis) |
+| *(TATO.md RQ2 / Model B)* | `pre_run_surface_temp_max_c` | Float | °C | Nhiệt độ điểm nóng nhất bề mặt quan sát |
+| | `pre_run_surface_temp_variance` | Float | °C² | Phương sai phân bố nhiệt bề mặt thiết bị |
+| | `pre_run_surface_hotspot_ratio` | Float | [0, 1] | Tỷ lệ diện tích điểm nóng (> 50°C) |
+| | `pre_run_surface_cooling_rate` | Float | °C/s | Tốc độ làm mát bề mặt trong thời gian nghỉ |
 | **Hiệu năng trước chạy** | `pre_run_gpu_power_current_w` | Float | W | Công suất GPU tiêu thụ ở trạng thái chờ |
 | | `pre_run_gpu_util_current` | Float | [0, 1] | Mức sử dụng bộ xử lý đồ họa GPU lúc nghỉ |
 | | `pre_run_cpu_util_current` | Float | [0, 1] | Mức sử dụng vi xử lý CPU lúc nghỉ |
 | | `pre_run_ram_used_gb` | Float | GB | Dung lượng bộ nhớ RAM đang bị chiếm dụng |
 | | `pre_run_vram_used_gb` | Float | GB | Dung lượng bộ nhớ VRAM đang bị chiếm dụng |
+| | `pre_run_gpu_fan_speed_pct` | Float | % | Tốc độ quạt GPU ở trạng thái nghỉ |
+| | `pre_run_gpu_mem_clock_mhz` | Float | MHz | Xung nhịp bộ nhớ đồ họa VRAM lúc nghỉ |
+
+### 5.1. Phân chia Dataset Phục vụ Nghiên cứu Bóc tách (Ablation Study RQ2)
+Để đánh giá tác động thực sự của camera nhiệt đối với độ chính xác dự báo (Model A vs Model B theo đặc tả `TATO.md`), pipeline ETL tự động xuất ra 2 tập dữ liệu song song:
+1. `data/processed/ablation_telemetry_only.csv`: Gồm 35 đặc trưng Telemetry nội bộ (Model A).
+2. `data/processed/ablation_telemetry_plus_ir.csv`: Gồm 40 đặc trưng kết hợp Telemetry + Ảnh nhiệt hồng ngoại (Model B).
 
 ---
 

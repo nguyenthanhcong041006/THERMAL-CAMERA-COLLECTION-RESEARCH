@@ -41,6 +41,16 @@ from .. import __version__
 from ..calibration import _calibration_cache_dir
 from ..palettes import PALETTES, apply_palette
 
+try:
+    _repo_root = Path(__file__).resolve().parents[3]
+    if str(_repo_root) not in sys.path:
+        sys.path.insert(0, str(_repo_root))
+    from src.telemetry.logger import EnhancedTelemetryLogger
+    HAS_TELEMETRY = True
+except Exception:
+    HAS_TELEMETRY = False
+    EnhancedTelemetryLogger = None
+
 if TYPE_CHECKING:
     from .engine import CameraEngine, Snapshot
 
@@ -671,6 +681,7 @@ class Recorder:
         self._events_w = None
         self._lock = threading.Lock()
         self._prev_engine: dict | None = None
+        self._telemetry_logger = None
         engine.add_status_listener(self._on_engine_status)
 
     # ------------------------------------------------------------- API
@@ -751,6 +762,14 @@ class Recorder:
             self.settings_at_start = dict(self.engine.settings)
             self._prev_engine = {"state": self.engine.state, "settings": dict(self.engine.settings)}
             self.planned = self._plan(c, now)
+            if HAS_TELEMETRY and EnhancedTelemetryLogger is not None:
+                try:
+                    self._telemetry_logger = EnhancedTelemetryLogger(interval=1.0)
+                    self._telemetry_logger.start()
+                    logger.info("TATO Hardware Telemetry Logger started (1Hz daemon).")
+                except Exception as exc:
+                    logger.warning("Could not start hardware telemetry logger: %s", exc)
+                    self._telemetry_logger = None
             self._events_f = open(self.session_dir / "events.csv", "a", newline="", encoding="utf-8")
             self._events_w = csv.writer(self._events_f)
             self._events_w.writerow(["time_iso", "event", "detail"])
@@ -1049,6 +1068,14 @@ class Recorder:
             if self.segment is not None:
                 self.segment.close()
             self.session_end = time.time()
+            if self._telemetry_logger is not None:
+                try:
+                    tel_path = self.session_dir / "telemetry.csv"
+                    df_tel = self._telemetry_logger.stop(path=str(tel_path))
+                    self.log_event("telemetry_saved", f"Da luu {len(df_tel)} ban ghi telemetry vao telemetry.csv")
+                except Exception as exc:
+                    logger.warning("Error saving hardware telemetry: %s", exc)
+                self._telemetry_logger = None
             if self.stop_reason is None:
                 self.stop_reason = "người dùng dừng"
             self.log_event("session_end", self.stop_reason)

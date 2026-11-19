@@ -98,6 +98,26 @@ class NVMLHardwareMonitor:
             data["gpu_mem_util"] = None
             data["gpu_util_error"] = str(exc)
 
+        # GPU Memory Clock
+        try:
+            data["gpu_mem_clock_mhz"] = float(
+                pynvml.nvmlDeviceGetClockInfo(self.handle, pynvml.NVML_CLOCK_MEM)
+            )
+        except Exception:
+            data["gpu_mem_clock_mhz"] = None
+
+        # GPU Fan Speed
+        try:
+            data["gpu_fan_speed_pct"] = float(pynvml.nvmlDeviceGetFanSpeed(self.handle))
+        except Exception:
+            data["gpu_fan_speed_pct"] = None
+
+        # GPU Enforced Power Limit
+        try:
+            data["gpu_power_limit_w"] = float(pynvml.nvmlDeviceGetEnforcedPowerLimit(self.handle)) / 1000.0
+        except Exception:
+            data["gpu_power_limit_w"] = None
+
         # GPU VRAM Info
         try:
             mem = pynvml.nvmlDeviceGetMemoryInfo(self.handle)

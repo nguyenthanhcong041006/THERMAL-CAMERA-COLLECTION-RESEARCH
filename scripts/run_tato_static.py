@@ -38,26 +38,34 @@ def get_default_sample_request() -> Dict[str, Any]:
             "gpu_model": "RTX 3050 Laptop",
             "gpu_vram_gb": 4.0,
             "ram_gb": 16.0,
+            "gpu_power_limit_w": 60.0,
             "os": "Windows 11",
             "cuda_version": "12.4",
             "pytorch_version": "2.5.1"
         },
         "pre_run_thermal_state": {
-            "gpu_temp_current_c": 65.2,
-            "cpu_temp_current_c": 61.8,
-            "surface_temp_current_c": 39.4,
-            "ambient_temp_current_c": 28.6,
-            "gpu_temp_mean_60s_c": 64.8,
-            "gpu_temp_max_60s_c": 67.1,
-            "gpu_temp_slope_60s_c_per_s": 0.02
+            "gpu_temp_current_c": 58.2,
+            "cpu_temp_current_c": 55.4,
+            "surface_temp_current_c": 36.4,
+            "surface_temp_mean_c": 36.2,
+            "surface_temp_max_c": 39.8,
+            "surface_temp_variance": 1.85,
+            "surface_hotspot_ratio": 0.02,
+            "surface_cooling_rate": 0.025,
+            "ambient_temp_current_c": 28.0,
+            "gpu_temp_mean_60s_c": 57.8,
+            "gpu_temp_max_60s_c": 59.0,
+            "gpu_temp_slope_60s_c_per_s": 0.01
         },
         "pre_run_performance_state": {
             "gpu_util_current": 0.0,
-            "cpu_util_current": 0.08,
-            "gpu_power_current_w": 11.8,
-            "system_power_current_w": 26.4,
-            "ram_used_gb": 5.8,
-            "vram_used_gb": 0.7
+            "cpu_util_current": 0.05,
+            "gpu_power_current_w": 12.0,
+            "system_power_current_w": 25.0,
+            "ram_used_gb": 5.2,
+            "vram_used_gb": 0.6,
+            "gpu_fan_speed_pct": 35.0,
+            "gpu_mem_clock_mhz": 6000.0
         },
         "thermal_constraints": {
             "safe_gpu_temp_c": 88.0,

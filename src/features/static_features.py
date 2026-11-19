@@ -47,6 +47,7 @@ def build_static_feature_dict(
     # 2. Hardware features
     features["hardware_gpu_vram_gb"] = float(hardware.get("gpu_vram_gb", 4.0))
     features["hardware_ram_gb"] = float(hardware.get("ram_gb", 16.0))
+    features["hardware_gpu_power_limit_w"] = float(hardware.get("gpu_power_limit_w", 60.0))
 
     # 3. Dataset/Task features
     features["dataset_num_train_images"] = float(task.get("num_train_images", 1000))
@@ -63,12 +64,22 @@ def build_static_feature_dict(
     features["pre_run_cpu_temp_current_c"] = float(cpu_temp) if cpu_temp is not None else 50.0
     features["pre_run_ambient_temp_c"] = float(pre_run_state.get("ambient_temp_c", 28.0))
 
+    # 4b. Pre-run IR Thermography Features (Surface & ROI)
+    surface_temp = pre_run_state.get("surface_temp_current_c", pre_run_state.get("surface_temp_mean_c", 38.0))
+    features["pre_run_surface_temp_mean_c"] = float(surface_temp)
+    features["pre_run_surface_temp_max_c"] = float(pre_run_state.get("surface_temp_max_c", surface_temp + 3.5))
+    features["pre_run_surface_temp_variance"] = float(pre_run_state.get("surface_temp_variance", 2.0))
+    features["pre_run_surface_hotspot_ratio"] = float(pre_run_state.get("surface_hotspot_ratio", 0.04))
+    features["pre_run_surface_cooling_rate"] = float(pre_run_state.get("surface_cooling_rate", 0.02))
+
     # 5. Pre-run performance state
     features["pre_run_gpu_power_current_w"] = float(pre_run_state.get("gpu_power_current_w", 12.0))
     features["pre_run_gpu_util_current"] = float(pre_run_state.get("gpu_util_current", 0.0))
     features["pre_run_cpu_util_current"] = float(pre_run_state.get("cpu_util_current", 0.05))
     features["pre_run_ram_used_gb"] = float(pre_run_state.get("ram_used_gb", 4.0))
     features["pre_run_vram_used_gb"] = float(pre_run_state.get("vram_used_gb", 0.5))
+    features["pre_run_gpu_fan_speed_pct"] = float(pre_run_state.get("gpu_fan_speed_pct", 30.0))
+    features["pre_run_gpu_mem_clock_mhz"] = float(pre_run_state.get("gpu_mem_clock_mhz", 6000.0))
 
     # Validate against data leakage!
     validate_static_feature_names(list(features.keys()))
@@ -88,3 +99,24 @@ def build_static_feature_matrix(
         for c in configs
     ]
     return pd.DataFrame(rows)
+
+
+def get_ablation_feature_subsets(feature_cols: List[str]) -> Dict[str, List[str]]:
+    """
+    Partitions features into Model A (telemetry_only) and Model B (telemetry_plus_ir)
+    for Ablation Studies (TATO RQ2 / Section 3 & 6).
+    """
+    ir_features = {
+        "pre_run_surface_temp_mean_c",
+        "pre_run_surface_temp_max_c",
+        "pre_run_surface_temp_variance",
+        "pre_run_surface_hotspot_ratio",
+        "pre_run_surface_cooling_rate"
+    }
+    telemetry_only = [c for c in feature_cols if c not in ir_features]
+    telemetry_plus_ir = list(feature_cols)
+
+    return {
+        "telemetry_only": telemetry_only,
+        "telemetry_plus_ir": telemetry_plus_ir
+    }

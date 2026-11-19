@@ -61,11 +61,19 @@ def synthesize_realistic_profiling_data(n_runs: int = 48) -> pd.DataFrame:
             "gpu_temp_slope_60s_c_per_s": slope,
             "cpu_temp_current_c": init_temp - random.uniform(2.0, 6.0),
             "ambient_temp_c": 28.0,
+            "surface_temp_current_c": init_temp - 18.0,
+            "surface_temp_mean_c": init_temp - 18.5,
+            "surface_temp_max_c": init_temp - 14.0,
+            "surface_temp_variance": random.uniform(1.5, 3.5),
+            "surface_hotspot_ratio": 0.12 if init_temp > 70 else 0.02,
+            "surface_cooling_rate": random.uniform(0.015, 0.04),
             "gpu_power_current_w": random.uniform(11.0, 16.0),
             "gpu_util_current": random.uniform(0.0, 0.05),
             "cpu_util_current": random.uniform(0.04, 0.08),
             "ram_used_gb": 4.5,
-            "vram_used_gb": 0.6
+            "vram_used_gb": 0.6,
+            "gpu_fan_speed_pct": random.uniform(70.0, 95.0) if th_state == "pre-stressed" else random.uniform(30.0, 50.0),
+            "gpu_mem_clock_mhz": 6000.0
         }
 
         config = {
@@ -86,12 +94,12 @@ def synthesize_realistic_profiling_data(n_runs: int = 48) -> pd.DataFrame:
         is_throttled = int(peak_temp >= 87.0 or (init_temp > 78.0 and load_factor > 0.8))
 
         # Convergence dynamics
-        quality_potential = 0.88 if "EfficientNet" in backbone or "ResNet-50" in backbone else 0.84
+        quality_potential = 0.92 if ("EfficientNet" in backbone or "ResNet-50" in backbone) else 0.88
         if is_throttled:
-            quality_potential -= 0.03
+            quality_potential -= 0.06
 
-        reached_target = int(quality_potential >= 0.85 and random.random() > 0.15)
-        best_f1 = quality_potential + random.uniform(-0.02, 0.03)
+        reached_target = int(quality_potential >= 0.85 and (random.random() > 0.05 if not is_throttled else random.random() > 0.55))
+        best_f1 = quality_potential + random.uniform(-0.02, 0.02)
 
         if reached_target:
             speed_mult = 1.35 if is_throttled else 1.0
@@ -212,6 +220,26 @@ def main():
     df.to_csv(args.output_path, index=False)
     print(f"[+] Processed static profiling dataset saved to: {args.output_path}")
     print(f"[+] Total runs: {len(df)} | Folds: {args.n_splits} | Features: {len(feature_cols)}")
+
+    # Generate and save RQ2 Ablation Datasets (Telemetry-only vs Telemetry + Thermography)
+    from src.features.static_features import get_ablation_feature_subsets
+    subsets = get_ablation_feature_subsets(feature_cols)
+    out_dir = os.path.dirname(args.output_path)
+    
+    meta_cols = ["run_id", "config_id", "thermal_start_state", "seed", "fold",
+                 "target_reached", "target_energy_to_target_wh", "target_time_to_target_s",
+                 "full_run_gpu_temp_max_c", "throttled"]
+    meta_cols_present = [c for c in meta_cols if c in df.columns]
+
+    df_tel_only = df[meta_cols_present + subsets["telemetry_only"]]
+    ablation_tel_path = os.path.join(out_dir, "ablation_telemetry_only.csv")
+    df_tel_only.to_csv(ablation_tel_path, index=False)
+    print(f"[+] Ablation dataset (Model A: Telemetry-Only) saved to: {ablation_tel_path} ({len(subsets['telemetry_only'])} features)")
+
+    df_tel_ir = df[meta_cols_present + subsets["telemetry_plus_ir"]]
+    ablation_ir_path = os.path.join(out_dir, "ablation_telemetry_plus_ir.csv")
+    df_tel_ir.to_csv(ablation_ir_path, index=False)
+    print(f"[+] Ablation dataset (Model B: Telemetry + IR Thermography) saved to: {ablation_ir_path} ({len(subsets['telemetry_plus_ir'])} features)")
 
 
 if __name__ == "__main__":
