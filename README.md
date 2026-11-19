@@ -813,3 +813,8 @@ Cảm biến nhiệt cần định kỳ đóng màn trập để hiệu chuẩn 
 | Dòng *BỎ khung* khi đang quay | Máy mã hoá không kịp — giảm độ phân giải/FPS, tắt làm mịn, hoặc chọn H.264. |
 
 Tài liệu kỹ thuật của driver/giao thức USB: [`collect_dataset/docs/`](collect_dataset/docs/) và [`collect_dataset/README.md`](collect_dataset/README.md).
+
+
+
+
+.
