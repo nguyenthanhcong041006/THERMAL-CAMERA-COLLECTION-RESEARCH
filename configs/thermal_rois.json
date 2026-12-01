@@ -41,5 +41,42 @@
       "x2": 115,
       "y2": 85
     }
+  },
+  "rois_portrait": {
+    "gpu_backplate": {
+      "description": "Area directly above GPU die and VRAM (portrait 90x120)",
+      "x1": 25,
+      "y1": 30,
+      "x2": 65,
+      "y2": 65
+    },
+    "gpu_heatsink": {
+      "description": "Main copper/aluminum heatsink and fin block (portrait 90x120)",
+      "x1": 50,
+      "y1": 25,
+      "x2": 85,
+      "y2": 65
+    },
+    "gpu_exhaust": {
+      "description": "Air vent where heated air leaves the chassis (portrait 90x120)",
+      "x1": 55,
+      "y1": 65,
+      "x2": 88,
+      "y2": 105
+    },
+    "cpu_heatsink": {
+      "description": "CPU cooling module and surrounding VRM (portrait 90x120)",
+      "x1": 10,
+      "y1": 20,
+      "x2": 45,
+      "y2": 55
+    },
+    "enclosure": {
+      "description": "Overall chassis shell (portrait 90x120)",
+      "x1": 5,
+      "y1": 5,
+      "x2": 85,
+      "y2": 115
+    }
   }
 }

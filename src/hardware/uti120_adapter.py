@@ -59,7 +59,7 @@ class UTi120CameraAdapter:
                 "surface_temp_source": "virtual_sensor"
             }
 
-        # 3. Unavailable mode (Section 10.2: Không camera khi vận hành)
+        # 3. Unavailable mode (Section 10.2: No camera during deployment)
         return {
             "surface_temp_measured_c": None,
             "surface_temp_virtual_c": None,

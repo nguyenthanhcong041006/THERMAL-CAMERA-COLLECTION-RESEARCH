@@ -1,11 +1,11 @@
 @echo off
 rem ==========================================================================
 rem  TATO v2 -- Thermal-Aware Training Optimizer and Data Collection Suite
-rem  Tu dong:
-rem    1. Chuyen huong ve thu muc goc du an
-rem    2. Kiem tra va kich hoat moi truong Python
-rem    3. Khoi dong Web Server TATO (tich hop Camera UTi120 + Telemetry Logger)
-rem    4. Mo trinh duyet tai http://127.0.0.1:8120
+rem  Automatically:
+rem    1. Switches to the repository root directory
+rem    2. Checks and activates the Python virtual environment
+rem    3. Starts the TATO Web Server (UTi120 Thermal Camera + Telemetry Logger)
+rem    4. Opens the browser UI at http://127.0.0.1:8120
 rem ==========================================================================
 setlocal EnableExtensions EnableDelayedExpansion
 cd /d "%~dp0"
@@ -13,12 +13,12 @@ title TATO v2 - Thermal-Aware Training Optimizer
 
 cls
 echo ==========================================================================
-echo       TATO v2 - HE THONG THU THAP DU LIEU NHIET VA TELEMETRY
+echo       TATO v2 - THERMAL AND TELEMETRY DATA COLLECTION SYSTEM
 echo ==========================================================================
-echo  [*] Thu muc lam viec: %~dp0
+echo  [*] Working directory: %~dp0
 echo.
 
-rem Kiem tra moi truong Python (uu tien venv trong collect_dataset)
+rem Check Python environment (prefer collect_dataset\.venv, fallback to root .venv)
 set "PYEXE="
 if exist "%~dp0collect_dataset\.venv\Scripts\python.exe" (
     set "PYEXE=%~dp0collect_dataset\.venv\Scripts\python.exe"
@@ -27,40 +27,40 @@ if exist "%~dp0collect_dataset\.venv\Scripts\python.exe" (
 )
 
 if "!PYEXE!"=="" (
-    echo [!] Chua tim thay moi truong ao .venv!
-    echo [*] Dang khoi tao moi truong qua scripts\setup_env.bat...
+    echo [!] No .venv virtual environment found!
+    echo [*] Setting up environment via scripts\setup_env.bat...
     call "%~dp0collect_dataset\scripts\setup_env.bat" "%~dp0collect_dataset\requirements.txt"
     if exist "%~dp0collect_dataset\.venv\Scripts\python.exe" (
         set "PYEXE=%~dp0collect_dataset\.venv\Scripts\python.exe"
     ) else (
-        echo [x] Loi: Khong the khoi tao Python .venv. Vui long kiem tra lai.
+        echo [x] Error: Unable to initialize Python .venv. Please inspect the setup log.
         pause
         exit /b 1
     )
 )
 
-echo [*] Python duoc su dung: !PYEXE!
+echo [*] Using Python: !PYEXE!
 set "PYTHONPATH=%~dp0;%~dp0collect_dataset;!PYTHONPATH!"
 
 echo.
 echo ==========================================================================
-echo  TINH NANG GHI DU LIEU DONG BO CUA TATO:
-echo  1. Khi ban bam "BAT DAU GHI" tren giao dien web:
-echo     - Camera se quay video/chup anh nhiet do be mat (90x120 raw temps).
-echo     - He thong tu dong bat Telemetry Logger ghi 1Hz thong so chip GPU/CPU!
-echo  2. Khi bam "DUNG GHI":
-echo     - Thu muc phien ghi se chua day du: video (.mkv), anh (.png/.tiff),
-echo       ma tran nhiet (.raw) VA file log chip: telemetry.csv!
+echo  TATO SYNCHRONIZED RECORDING FEATURES:
+echo  1. When you click "Start recording" in the web UI:
+echo     - Camera captures thermal video/images (90x120 radiometric temps).
+echo     - System automatically launches the 1Hz GPU/CPU Telemetry Logger!
+echo  2. When you click "Stop":
+echo     - The session folder contains: video (.mkv), frames (.png/.tiff),
+echo       thermal matrix (.raw) AND chip telemetry log: telemetry.csv!
 echo ==========================================================================
 echo.
-echo [*] Dang khoi dong Web Server tai http://127.0.0.1:8120 ...
-echo     (Dong cua so nay hoac nhan Ctrl+C de dung he thong)
+echo [*] Starting Web Server at http://127.0.0.1:8120 ...
+echo     (Close this window or press Ctrl+C to stop)
 echo.
 
 "!PYEXE!" -m uti120.web %*
 if errorlevel 1 (
     echo.
-    echo [x] Server dung voi ma loi %errorlevel%.
+    echo [x] Server exited with error code %errorlevel%.
     pause
 )
 exit /b 0

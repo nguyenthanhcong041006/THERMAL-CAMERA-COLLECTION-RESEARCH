@@ -29,10 +29,31 @@ def load_default_rois(config_path: Optional[str] = None) -> Dict[str, Dict[str, 
     }
 
 
+def load_portrait_rois(config_path: Optional[str] = None) -> Dict[str, Dict[str, int]]:
+    """Loads portrait ROI definitions (width=90, height=120) from JSON config."""
+    if config_path is None:
+        base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+        config_path = os.path.join(base_dir, "configs", "thermal_rois.json")
+
+    if os.path.exists(config_path):
+        with open(config_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            if "rois_portrait" in data:
+                return data["rois_portrait"]
+
+    return {
+        "gpu_backplate": {"x1": 25, "y1": 30, "x2": 65, "y2": 65},
+        "gpu_heatsink": {"x1": 50, "y1": 25, "x2": 85, "y2": 65},
+        "gpu_exhaust": {"x1": 55, "y1": 65, "x2": 88, "y2": 105},
+        "cpu_heatsink": {"x1": 10, "y1": 20, "x2": 45, "y2": 55},
+        "enclosure": {"x1": 5, "y1": 5, "x2": 85, "y2": 115},
+    }
+
+
 class ThermalROIExtractor:
     """
     Extracts spatial and temporal infrared thermal features from calibrated
-    temperature matrices (e.g. 90x120 float32 arrays in °C from UNI-T UTi120).
+    temperature matrices (e.g. 90x120 or 120x90 float32 arrays in °C from UNI-T UTi120).
     """
 
     def __init__(
@@ -40,7 +61,9 @@ class ThermalROIExtractor:
         rois: Optional[Dict[str, Dict[str, int]]] = None,
         hotspot_threshold_c: float = 50.0
     ):
+        self._custom_rois = rois is not None
         self.rois = rois or load_default_rois()
+        self.portrait_rois = load_portrait_rois()
         self.hotspot_threshold_c = hotspot_threshold_c
         self.history_timestamps: List[float] = []
         self.history_temps: Dict[str, List[float]] = {name: [] for name in self.rois}
@@ -62,9 +85,10 @@ class ThermalROIExtractor:
         """
         th = threshold_c if threshold_c is not None else self.hotspot_threshold_c
         h, w = temp_map.shape[:2]
+        active_rois = self.portrait_rois if (not self._custom_rois and h > w) else self.rois
         features: Dict[str, float] = {}
 
-        for roi_name, coords in self.rois.items():
+        for roi_name, coords in active_rois.items():
             x1 = max(0, min(w - 1, int(coords.get("x1", 0))))
             x2 = max(x1 + 1, min(w, int(coords.get("x2", w))))
             y1 = max(0, min(h - 1, int(coords.get("y1", 0))))

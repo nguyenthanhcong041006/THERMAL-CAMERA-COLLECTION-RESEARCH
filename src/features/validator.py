@@ -1,6 +1,6 @@
 """
 Data Leakage Validator for TATO v2.
-Compliant with TATO v2 Section 2 (Nguyên tắc chống data leakage).
+Compliant with TATO v2 Section 2 (Data leakage prevention principles).
 """
 import re
 from typing import Sequence, List, Set

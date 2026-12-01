@@ -145,9 +145,9 @@ Notes:
 
 ### Data recording (photos / video datasets)
 
-The **Lưu dữ liệu** panel records on the server side, so a session keeps going
+The **Save data** panel records on the server side, so a session keeps going
 when the browser tab is closed. Output goes to `<project>/outputs` by default
-(changeable in the *Thư mục lưu* tab), split into `photos/` and `videos/`.
+(changeable in the *Save folder* tab), split into `photos/` and `videos/`.
 
 - **Photo**: colour PNG (120×90 up to 1920×1440), radiometric float32 °C TIFF at
   the native 120×90, optional CSV matrix, plus a JSON with time and settings.
@@ -173,14 +173,14 @@ The image freezes for ~3 s whenever the camera recalibrates its shutter (every
 lengthened in the Camera card, and recorded frames during a freeze are flagged
 `calibrating=1` in `*_frames.csv`.
 
-### Vietnamese quick start
+### Windows One-Click Quick Start
 
-1. Cài driver **WinUSB** cho camera bằng [Zadig](https://zadig.akeo.ie/) (VID `5656` / PID `1201`) — chỉ cần làm 1 lần.
-2. Nhấp đúp `start_web.bat` → trình duyệt tự mở giao diện web. Lần đầu sẽ mất vài phút để cài thư viện.
-3. Muốn dùng ứng dụng desktop cũ: nhấp đúp `run_desktop.bat`.
-4. Chạy thử không cần camera: `start_web.bat --demo`.
-5. Ghi dữ liệu: dùng panel **Lưu dữ liệu** (chụp ảnh, quay thủ công / hẹn giờ / chu kỳ ON–OFF).
-   Dữ liệu mặc định lưu trong thư mục `outputs/` của project; mỗi phiên có file `NOTE.txt` mô tả đầy đủ cấu hình.
+1. Install the **WinUSB** driver for the camera using [Zadig](https://zadig.akeo.ie/) (VID `5656` / PID `1201`) — only required once.
+2. Double-click `start_web.bat` -> your browser opens the web UI automatically (first run installs dependencies).
+3. To use the legacy desktop UI instead: double-click `run_desktop.bat`.
+4. Test without hardware connected: `start_web.bat --demo`.
+5. Record datasets: use the **Save data** panel (snapshots, manual video, timer, or ON-OFF sequence).
+   Sessions are written to `<project>/outputs/` by default, with a `NOTE.txt` summary in each session folder.
 
 ## Quick Start
 

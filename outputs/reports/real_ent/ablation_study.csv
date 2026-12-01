@@ -1,0 +1,5 @@
+Ablation Experiment,Num Features,Target Reach AUC,Energy MAE (Wh),Degradation vs Full (Wh)
+TATO Full,44,0.5,2.13,0.0
+TATO w/o thermal features,26,0.5,1.93,-0.2
+TATO w/o temperature slope,43,0.5,2.05,-0.08
+TATO w/o hardware context,41,0.5,1.79,-0.34

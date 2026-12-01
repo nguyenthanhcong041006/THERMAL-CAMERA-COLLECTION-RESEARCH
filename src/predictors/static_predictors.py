@@ -84,7 +84,19 @@ class StaticPredictorSuite:
             self.model_throttle = LogisticRegression(C=1.0, random_state=42)
             self.model_peak_temp = Ridge(alpha=1.0)
 
+        self._target_constant_prob: Optional[float] = None
+        self._throttle_constant_prob: Optional[float] = None
         self.is_fitted = False
+
+    @staticmethod
+    def _positive_class_prob(model: Any, X_scaled: np.ndarray) -> np.ndarray:
+        if hasattr(model, "predict_proba"):
+            probs = model.predict_proba(X_scaled)
+            classes = list(getattr(model, "classes_", []))
+            if 1 in classes:
+                return probs[:, classes.index(1)]
+            return np.zeros(len(X_scaled), dtype=float)
+        return np.asarray(model.predict(X_scaled), dtype=float)
 
     def fit(self, df: pd.DataFrame, feature_cols: Optional[List[str]] = None):
         """Fits all 5 surrogate models on the profiling dataset."""
@@ -105,9 +117,13 @@ class StaticPredictorSuite:
         self.scaler.fit(X_all)
         X_scaled = self.scaler.transform(X_all)
 
-        # 1. Target Reachability
+        # 1. Target Reachability (guard single-class subsets safely)
         y_reached = df["target_reached"].values.astype(int)
-        self.model_target_reached.fit(X_scaled, y_reached)
+        if len(np.unique(y_reached)) < 2:
+            self._target_constant_prob = float(y_reached[0]) if len(y_reached) > 0 else 0.0
+        else:
+            self._target_constant_prob = None
+            self.model_target_reached.fit(X_scaled, y_reached)
 
         # 2 & 3: Energy and Time only on runs that reached target! (Section 13.2)
         success_mask = (y_reached == 1) & df["target_energy_to_target_wh"].notna()
@@ -123,9 +139,13 @@ class StaticPredictorSuite:
             self.model_energy.fit(X_scaled, np.zeros(len(X_scaled)))
             self.model_time.fit(X_scaled, np.zeros(len(X_scaled)))
 
-        # 4. Throttling risk
+        # 4. Throttling risk (guard single-class subsets safely)
         y_throttle = df["throttled"].values.astype(int)
-        self.model_throttle.fit(X_scaled, y_throttle)
+        if len(np.unique(y_throttle)) < 2:
+            self._throttle_constant_prob = float(y_throttle[0]) if len(y_throttle) > 0 else 0.0
+        else:
+            self._throttle_constant_prob = None
+            self.model_throttle.fit(X_scaled, y_throttle)
 
         # 5. Peak GPU Temperature
         y_peak_temp = df["full_run_gpu_temp_max_c"].values.astype(float)
@@ -148,11 +168,10 @@ class StaticPredictorSuite:
         X_scaled = self.scaler.transform(X)
 
         # Target probability
-        if hasattr(self.model_target_reached, "predict_proba"):
-            probs = self.model_target_reached.predict_proba(X_scaled)
-            p_target = probs[:, 1] if probs.shape[1] > 1 else probs[:, 0]
+        if getattr(self, "_target_constant_prob", None) is not None:
+            p_target = np.full(len(X_scaled), float(self._target_constant_prob), dtype=float)
         else:
-            p_target = self.model_target_reached.predict(X_scaled)
+            p_target = self._positive_class_prob(self.model_target_reached, X_scaled)
 
         # Energy & Time
         pred_energy = self.model_energy.predict(X_scaled)
@@ -160,11 +179,10 @@ class StaticPredictorSuite:
         pred_time_min = np.maximum(0.1, pred_time_s / 60.0)
 
         # Throttling probability
-        if hasattr(self.model_throttle, "predict_proba"):
-            p_thr_arr = self.model_throttle.predict_proba(X_scaled)
-            p_throttle = p_thr_arr[:, 1] if p_thr_arr.shape[1] > 1 else p_thr_arr[:, 0]
+        if getattr(self, "_throttle_constant_prob", None) is not None:
+            p_throttle = np.full(len(X_scaled), float(self._throttle_constant_prob), dtype=float)
         else:
-            p_throttle = self.model_throttle.predict(X_scaled)
+            p_throttle = self._positive_class_prob(self.model_throttle, X_scaled)
 
         # Peak GPU temp
         pred_peak_temp = self.model_peak_temp.predict(X_scaled)

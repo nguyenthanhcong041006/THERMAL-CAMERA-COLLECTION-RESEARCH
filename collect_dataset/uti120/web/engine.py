@@ -132,7 +132,7 @@ class CameraEngine:
         self.camera = None
         self.device_info: dict[str, str] = {}
         self.state = "starting"       # starting|searching|initializing|streaming|calibrating|error
-        self.message = "Đang khởi động..."
+        self.message = "Starting up..."
         self.fps = 0.0
         self._commands: queue.SimpleQueue = queue.SimpleQueue()
         self._frame_listeners: list[Callable[[bytes], None]] = []
@@ -244,7 +244,7 @@ class CameraEngine:
                     self._camera_session()
             except Exception as e:  # keep the server alive whatever happens
                 logger.exception("Camera session crashed")
-                self._set_state("error", f"Lỗi: {e}")
+                self._set_state("error", f"Error: {e}")
             finally:
                 if self.camera is not None:
                     try:
@@ -263,18 +263,18 @@ class CameraEngine:
         self.processor = FrameProcessor()
         self.shutter_handler = ShutterHandler()
         self._apply_settings(self.processor)
-        self.device_info = {"model": "DEMO (giả lập)", "vendor": "-", "serial": "demo"}
-        self._set_state("streaming", "Chế độ DEMO — dữ liệu giả lập, không cần camera")
+        self.device_info = {"model": "DEMO (simulated)", "vendor": "-", "serial": "demo"}
+        self._set_state("streaming", "DEMO mode — simulated frames, no camera needed")
         period = 1.0 / DEMO_FPS
         while not self._stop.is_set():
             t0 = time.time()
             shutter, nuc = self._drain_commands()
             if shutter or nuc:
                 # mimic the ~2.5 s freeze of a real shutter calibration
-                self._set_state("calibrating", "Hiệu chuẩn (giả lập)...")
+                self._set_state("calibrating", "Calibrating (simulated)...")
                 time.sleep(2.5)
                 self.processor._tff_prev = None
-                self._set_state("streaming", "Chế độ DEMO — dữ liệu giả lập, không cần camera")
+                self._set_state("streaming", "DEMO mode — simulated frames, no camera needed")
             if self.processor.process(src.next_frame()) is not None:
                 self._publish_frame()
             self._stop.wait(max(0.0, period - (time.time() - t0)))
@@ -287,16 +287,16 @@ class CameraEngine:
             load_calibration_cache, save_calibration_cache, CalibrationPackage,
         )
 
-        self._set_state("searching", "Đang tìm camera UTi120...")
+        self._set_state("searching", "Searching for UTi120 camera...")
         cam = UTi120Camera()
         self.camera = cam
         if not cam.find_and_connect():
             self._set_state(
                 "searching",
-                "Không tìm thấy camera. Hãy cắm camera (driver WinUSB). Tự thử lại sau vài giây...")
+                "Camera not found. Plug in camera (WinUSB driver). Retrying automatically...")
             return
 
-        self._set_state("initializing", "Đã kết nối, đang đọc thông tin thiết bị...")
+        self._set_state("initializing", "Connected, reading device information...")
         info = cam.get_device_info()
         self.device_info = info
         logger.info("Device info: %s", info)
@@ -308,26 +308,26 @@ class CameraEngine:
 
         cal_points = cam.read_calibration_points()
         if not cal_points:
-            self._set_state("error", "Không đọc được điểm hiệu chuẩn từ camera.")
+            self._set_state("error", "Failed to read calibration points from camera.")
             return
         proc.set_calibration(cal_points)
 
         serial = info.get("serial", "")
         calib_pkgs = load_calibration_cache(serial)
         if calib_pkgs:
-            self._set_state("initializing", "Đã nạp dữ liệu hiệu chuẩn từ cache")
+            self._set_state("initializing", "Loaded calibration data from cache")
         else:
             self._set_state("initializing",
-                            "Đang tải dữ liệu hiệu chuẩn từ camera (lần đầu, có thể mất ~1 phút)...")
+                            "Downloading calibration data from camera (first time, may take ~1 min)...")
             calib_pkgs = {}
             raw_data: dict[int, bytes] = {}
-            for range_id, label in [(0, "dải thấp"), (1, "dải cao")]:
+            for range_id, label in [(0, "low range"), (1, "high range")]:
                 pkg_data = cam.download_calibration_package(range_id)
                 if pkg_data:
                     try:
                         calib_pkgs[range_id] = CalibrationPackage(data=pkg_data)
                         raw_data[range_id] = pkg_data
-                        self._set_state("initializing", f"Đã tải hiệu chuẩn {label}")
+                        self._set_state("initializing", f"Downloaded {label} calibration")
                     except (struct.error, ValueError, AssertionError) as e:
                         logger.warning("%s calibration parse failed: %s", label, e)
             if raw_data:
@@ -344,7 +344,7 @@ class CameraEngine:
         cam.set_run_status(STATUS_IMAGE_UPLOAD)
         time.sleep(0.3)
 
-        self._set_state("calibrating", "NUC ban đầu...")
+        self._set_state("calibrating", "Initial NUC...")
         cam.trigger_shutter()
         time.sleep(0.5)
         cam._drain_bulk()
@@ -355,45 +355,45 @@ class CameraEngine:
         for _ in range(5):
             cam.request_frame()
 
-        self._set_state("streaming", "Đang truyền hình ảnh")
+        self._set_state("streaming", "Streaming thermal frames")
         fail_count = 0
 
         while not self._stop.is_set():
             shutter, nuc = self._drain_commands()
             if nuc:
-                self._set_state("calibrating", "Đang hiệu chuẩn NUC...")
+                self._set_state("calibrating", "Running NUC calibration...")
                 cam.trigger_shutter()
                 time.sleep(0.5)
                 self._shutter_calibration()
                 self.shutter_handler.did_nuc(proc.fpa_temp)
-                self._set_state("streaming", "Đang truyền hình ảnh")
+                self._set_state("streaming", "Streaming thermal frames")
                 continue
             if shutter:
-                self._set_state("calibrating", "Đang hiệu chuẩn màn trập...")
+                self._set_state("calibrating", "Running shutter calibration...")
                 self._shutter_calibration()
                 self.shutter_handler.did_shutter(proc.fpa_temp)
-                self._set_state("streaming", "Đang truyền hình ảnh")
+                self._set_state("streaming", "Streaming thermal frames")
                 continue
 
             try:
                 raw = cam.request_frame()
             except usb.core.USBError:
-                self._set_state("searching", "Mất kết nối, đang kết nối lại...")
+                self._set_state("searching", "Connection lost, reconnecting...")
                 if not cam.reconnect():
-                    self._set_state("searching", "Mất kết nối camera")
+                    self._set_state("searching", "Camera disconnected")
                     return
-                self._set_state("streaming", "Đang truyền hình ảnh")
+                self._set_state("streaming", "Streaming thermal frames")
                 fail_count = 0
                 continue
 
             if raw is None:
                 fail_count += 1
                 if fail_count > RECONNECT_FAIL_THRESHOLD:
-                    self._set_state("searching", "Không nhận được khung hình, đang kết nối lại...")
+                    self._set_state("searching", "No frames received, reconnecting...")
                     if not cam.reconnect():
-                        self._set_state("searching", "Mất kết nối camera")
+                        self._set_state("searching", "Camera disconnected")
                         return
-                    self._set_state("streaming", "Đang truyền hình ảnh")
+                    self._set_state("streaming", "Streaming thermal frames")
                     fail_count = 0
                 continue
             fail_count = 0
@@ -403,29 +403,29 @@ class CameraEngine:
 
             action = self.shutter_handler.check(proc.fpa_temp, proc.frame_counter)
             if action == "nuc":
-                self._set_state("calibrating", f"Tự động NUC (FPA={proc.fpa_temp:.2f}°C)")
+                self._set_state("calibrating", f"Auto NUC (FPA={proc.fpa_temp:.2f}°C)")
                 cam.trigger_shutter()
                 time.sleep(0.5)
                 self._shutter_calibration()
                 self.shutter_handler.did_nuc(proc.fpa_temp)
-                self._set_state("streaming", "Đang truyền hình ảnh")
+                self._set_state("streaming", "Streaming thermal frames")
                 continue
             if action == "shutter":
-                self._set_state("calibrating", f"Tự động hiệu chuẩn (FPA={proc.fpa_temp:.2f}°C)")
+                self._set_state("calibrating", f"Auto shutter calibration (FPA={proc.fpa_temp:.2f}°C)")
                 self._shutter_calibration()
                 self.shutter_handler.did_shutter(proc.fpa_temp)
-                self._set_state("streaming", "Đang truyền hình ảnh")
+                self._set_state("streaming", "Streaming thermal frames")
                 continue
 
             new_range = proc.check_range_switch()
             if new_range is not None:
-                label = "CAO (120–400°C)" if new_range == 1 else "THẤP (−20–150°C)"
-                self._set_state("calibrating", f"Chuyển sang dải {label}...")
+                label = "HIGH (120–400°C)" if new_range == 1 else "LOW (−20–150°C)"
+                self._set_state("calibrating", f"Switching to {label} range...")
                 pkg = proc.switch_range(new_range)
                 cam.set_measure_range(pkg.sensor_gain, pkg.sensor_int, pkg.sensor_res)
                 time.sleep(0.3)
                 self._shutter_calibration()
-                self._set_state("streaming", "Đang truyền hình ảnh")
+                self._set_state("streaming", "Streaming thermal frames")
                 continue
 
             self._publish_frame()

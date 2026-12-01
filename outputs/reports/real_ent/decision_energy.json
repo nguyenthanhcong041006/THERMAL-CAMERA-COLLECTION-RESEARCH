@@ -1,0 +1,24 @@
+{
+  "request_id": "REQ_20261106_001",
+  "timestamp": "2026-12-01T11:15:22.707610+00:00",
+  "selected_configuration": {
+    "config_id": "C07",
+    "backbone": "ResNet-50",
+    "batch_size": 16,
+    "precision": "AMP",
+    "workers": 4,
+    "resolution": 224
+  },
+  "optimization_mode": "energy",
+  "target_quality_metric": "macro_f1",
+  "target_quality_value": 0.85,
+  "predicted_probability_of_target": 1.0,
+  "predicted_macro_f1": 0.865,
+  "predicted_energy_to_target_wh": 9.6,
+  "predicted_time_to_target_min": 8.2,
+  "predicted_peak_gpu_temp_c": 75.4,
+  "predicted_throttle_probability": 0.0,
+  "decision": "START_TRAINING",
+  "decision_reason": "C07 has the lowest predicted energy-to-target (9.6 Wh) among feasible configurations satisfying macro_f1 >= 0.85 and thermal constraints.",
+  "rejected_configurations": []
+}

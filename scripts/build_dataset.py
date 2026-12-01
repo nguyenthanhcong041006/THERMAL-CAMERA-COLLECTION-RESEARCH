@@ -156,79 +156,109 @@ def main():
         print(f"[*] Loading real profiling logs from: {args.profiling_index}")
         raw_df = pd.read_csv(args.profiling_index)
 
+        def _val(row_obj, key, default):
+            v = row_obj.get(key, default)
+            return default if pd.isna(v) else v
+
         # Process each row into strict static feature vector
         records = []
         for _, row in raw_df.iterrows():
             config = {
-                "config_id": row.get("config_id"),
-                "backbone": row.get("backbone"),
-                "batch_size": row.get("batch_size"),
-                "precision": row.get("precision"),
-                "workers": row.get("workers"),
-                "resolution": row.get("resolution", 224)
+                "config_id": _val(row, "config_id", "C01"),
+                "backbone": _val(row, "backbone", "ResNet-50"),
+                "batch_size": _val(row, "batch_size", 16),
+                "precision": _val(row, "precision", "FP32"),
+                "workers": _val(row, "workers", 4),
+                "resolution": _val(row, "resolution", 224)
             }
             pre_run = {
-                "gpu_temp_current_c": row.get("pre_run_gpu_temp_current_c"),
-                "gpu_temp_mean_60s_c": row.get("pre_run_gpu_temp_mean_60s_c"),
-                "gpu_temp_max_60s_c": row.get("pre_run_gpu_temp_max_60s_c"),
-                "gpu_temp_slope_60s_c_per_s": row.get("pre_run_gpu_temp_slope_60s_c_per_s"),
-                "cpu_temp_current_c": row.get("pre_run_cpu_temp_current_c"),
-                "ambient_temp_c": row.get("pre_run_ambient_temp_c", 28.0),
-                "gpu_power_current_w": row.get("pre_run_gpu_power_current_w", 12.0),
-                "gpu_util_current": row.get("pre_run_gpu_util_current", 0.0),
-                "cpu_util_current": row.get("pre_run_cpu_util_current", 0.05),
-                "ram_used_gb": row.get("pre_run_ram_used_gb", 4.0),
-                "vram_used_gb": row.get("pre_run_vram_used_gb", 0.6)
+                "gpu_temp_current_c": _val(row, "pre_run_gpu_temp_current_c", 50.0),
+                "gpu_temp_mean_60s_c": _val(row, "pre_run_gpu_temp_mean_60s_c", _val(row, "pre_run_gpu_temp_current_c", 50.0)),
+                "gpu_temp_max_60s_c": _val(row, "pre_run_gpu_temp_max_60s_c", _val(row, "pre_run_gpu_temp_current_c", 50.0)),
+                "gpu_temp_slope_60s_c_per_s": _val(row, "pre_run_gpu_temp_slope_60s_c_per_s", 0.0),
+                "cpu_temp_current_c": _val(row, "pre_run_cpu_temp_current_c", None),
+                "ambient_temp_c": _val(row, "pre_run_ambient_temp_c", 28.0),
+                "gpu_power_current_w": _val(row, "pre_run_gpu_power_current_w", 12.0),
+                "gpu_util_current": _val(row, "pre_run_gpu_util_current", 0.0),
+                "cpu_util_current": _val(row, "pre_run_cpu_util_current", 0.05),
+                "ram_used_gb": _val(row, "pre_run_ram_used_gb", 4.0),
+                "vram_used_gb": _val(row, "pre_run_vram_used_gb", 0.6),
+                "gpu_fan_speed_pct": _val(row, "pre_run_gpu_fan_speed_pct", 30.0),
+                "gpu_mem_clock_mhz": _val(row, "pre_run_gpu_mem_clock_mhz", 6000.0),
+                "surface_temp_mean_c": _val(row, "pre_run_surface_temp_mean_c", 38.0),
+                "surface_temp_max_c": _val(row, "pre_run_surface_temp_max_c", 41.5),
+                "surface_temp_variance": _val(row, "pre_run_surface_temp_variance", 2.0),
+                "surface_hotspot_ratio": _val(row, "pre_run_surface_hotspot_ratio", 0.04),
+                "surface_cooling_rate": _val(row, "pre_run_surface_cooling_rate", 0.02),
+            }
+            hw_ctx = {
+                "gpu_vram_gb": _val(row, "hardware_gpu_vram_gb", 4.0),
+                "ram_gb": _val(row, "hardware_ram_gb", 16.0),
+                "gpu_power_limit_w": _val(row, "hardware_gpu_power_limit_w", 60.0),
+            }
+            task_ctx = {
+                "num_train_images": _val(row, "dataset_num_train_images", 12000),
+                "num_val_images": _val(row, "dataset_num_val_images", 2000),
+                "num_classes": _val(row, "dataset_num_classes", 20),
             }
 
             feat_dict = build_static_feature_dict(
                 config=config,
                 pre_run_state=pre_run,
-                hardware_context={"gpu_vram_gb": 4.0, "ram_gb": 16.0},
-                task_context={"num_train_images": 12000, "num_val_images": 2000, "num_classes": 20}
+                hardware_context=hw_ctx,
+                task_context=task_ctx
             )
 
-            records.append({
+            rec = {
                 "run_id": row.get("run_id"),
-                "config_id": row.get("config_id"),
-                "thermal_start_state": row.get("thermal_start_state", "unknown"),
-                "seed": row.get("seed", 42),
+                "config_id": _val(row, "config_id", "C01"),
+                "thermal_start_state": _val(row, "thermal_start_state", "unknown"),
+                "seed": _val(row, "seed", 42),
                 **feat_dict,
                 # Target labels
-                "target_reached": int(row.get("target_reached", 0)),
+                "target_reached": int(_val(row, "target_reached", 0)),
                 "target_energy_to_target_wh": row.get("target_energy_to_target_wh"),
                 "target_time_to_target_s": row.get("target_time_to_target_s"),
                 "full_run_gpu_temp_max_c": row.get("full_run_gpu_temp_max_c"),
-                "throttled": int(row.get("throttled", 0))
-            })
+                "throttled": int(_val(row, "throttled", 0)),
+            }
+            if "best_macro_f1" in row:
+                rec["best_macro_f1"] = row.get("best_macro_f1")
+            if "best_quality_score" in row:
+                rec["best_quality_score"] = row.get("best_quality_score")
+            records.append(rec)
         df = pd.DataFrame(records)
 
     # Validate feature names against data leakage
-    feature_cols = [c for c in df.columns if c.startswith(("config_", "hardware_", "dataset_", "pre_run_"))]
+    feature_cols = [c for c in df.columns if c.startswith(("config_", "hardware_", "dataset_", "pre_run_")) and not c.endswith("_id")]
     validate_static_feature_names(feature_cols)
     print(f"[+] Anti-leakage validation PASSED for all {len(feature_cols)} static input features.")
 
     # GroupKFold partitioning by run_id (TATO v2 Section 12.4)
-    gkf = GroupKFold(n_splits=args.n_splits)
-    df["fold"] = -1
-    groups = df["run_id"].values
-
-    for fold_idx, (train_idx, val_idx) in enumerate(gkf.split(df, groups=groups)):
-        df.loc[val_idx, "fold"] = fold_idx
+    n_groups = int(df["run_id"].nunique()) if "run_id" in df.columns else len(df)
+    effective_splits = min(args.n_splits, n_groups) if n_groups >= 2 else 1
+    if effective_splits >= 2:
+        gkf = GroupKFold(n_splits=effective_splits)
+        df["fold"] = -1
+        groups = df["run_id"].values
+        for fold_idx, (train_idx, val_idx) in enumerate(gkf.split(df, groups=groups)):
+            df.loc[val_idx, "fold"] = fold_idx
+    else:
+        df["fold"] = 0
 
     # Save processed dataset
     df.to_csv(args.output_path, index=False)
     print(f"[+] Processed static profiling dataset saved to: {args.output_path}")
-    print(f"[+] Total runs: {len(df)} | Folds: {args.n_splits} | Features: {len(feature_cols)}")
+    print(f"[+] Total runs: {len(df)} | Folds: {effective_splits} | Features: {len(feature_cols)}")
 
     # Generate and save RQ2 Ablation Datasets (Telemetry-only vs Telemetry + Thermography)
     from src.features.static_features import get_ablation_feature_subsets
     subsets = get_ablation_feature_subsets(feature_cols)
     out_dir = os.path.dirname(args.output_path)
-    
+
     meta_cols = ["run_id", "config_id", "thermal_start_state", "seed", "fold",
                  "target_reached", "target_energy_to_target_wh", "target_time_to_target_s",
-                 "full_run_gpu_temp_max_c", "throttled"]
+                 "full_run_gpu_temp_max_c", "throttled", "best_macro_f1", "best_quality_score"]
     meta_cols_present = [c for c in meta_cols if c in df.columns]
 
     df_tel_only = df[meta_cols_present + subsets["telemetry_only"]]

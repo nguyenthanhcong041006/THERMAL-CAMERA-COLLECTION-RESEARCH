@@ -141,7 +141,7 @@ def create_app(demo: bool = False) -> FastAPI:
         try:
             yield
         finally:
-            await loop.run_in_executor(None, lambda: recorder.stop("server dừng", wait=15))
+            await loop.run_in_executor(None, lambda: recorder.stop("server stopped", wait=15))
             await loop.run_in_executor(None, engine.stop)
 
     app = FastAPI(title="UTi120 Thermal Web", version=__version__, lifespan=lifespan)
@@ -185,7 +185,7 @@ def create_app(demo: bool = False) -> FastAPI:
     @app.post("/api/storage")
     async def storage_set(body: dict = Body(...)) -> JSONResponse:
         if recorder.active:
-            raise bad(RuntimeError("Không thể đổi thư mục khi đang ghi"), 409)
+            raise bad(RuntimeError("Cannot change folder while recording"), 409)
         try:
             await run_blocking(storage.set_root, body.get("path"))
         except (ValueError, OSError) as e:
@@ -203,7 +203,7 @@ def create_app(demo: bool = False) -> FastAPI:
     async def fs_mkdir(body: dict = Body(...)) -> JSONResponse:
         name = str(body.get("name", "")).strip()
         if not name or any(ch in name for ch in '<>:"/\\|?*') or name in (".", ".."):
-            raise bad(ValueError("Tên thư mục không hợp lệ"))
+            raise bad(ValueError("Invalid folder name"))
         target = Path(str(body.get("path", ""))) / name
         try:
             target.mkdir(parents=False, exist_ok=False)
@@ -220,7 +220,7 @@ def create_app(demo: bool = False) -> FastAPI:
         if body.get("path"):
             p = _inside_root(Path(str(body["path"])))
             if not p.is_dir():
-                raise HTTPException(status_code=404, detail="Không tìm thấy thư mục")
+                raise HTTPException(status_code=404, detail="Folder not found")
         p.mkdir(parents=True, exist_ok=True)
         try:
             if sys.platform == "win32":
@@ -237,14 +237,14 @@ def create_app(demo: bool = False) -> FastAPI:
         root = storage.root.resolve()
         rp = p.resolve()
         if rp != root and root not in rp.parents:
-            raise HTTPException(status_code=403, detail="Ngoài thư mục lưu")
+            raise HTTPException(status_code=403, detail="Outside save directory")
         return rp
 
     @app.get("/api/file")
     async def get_file(path: str) -> FileResponse:
         rp = _inside_root(Path(path))
         if not rp.is_file():
-            raise HTTPException(status_code=404, detail="Không tìm thấy file")
+            raise HTTPException(status_code=404, detail="File not found")
         return FileResponse(rp, filename=rp.name)
 
     @app.get("/api/recent")
@@ -328,7 +328,7 @@ def create_app(demo: bool = False) -> FastAPI:
 
     @app.post("/api/record/stop")
     async def record_stop() -> JSONResponse:
-        await run_blocking(lambda: recorder.stop("người dùng dừng", wait=15))
+        await run_blocking(lambda: recorder.stop("stopped by user", wait=15))
         return JSONResponse(recorder.status())
 
     @app.websocket("/ws")
@@ -370,7 +370,7 @@ def create_app(demo: bool = False) -> FastAPI:
                         persist_engine_settings()
                 except (KeyError, ValueError, TypeError) as e:
                     await ws.send_text(json.dumps(
-                        {"type": "error", "message": f"Lệnh không hợp lệ: {e}"},
+                        {"type": "error", "message": f"Invalid command: {e}"},
                         ensure_ascii=False))
         except (WebSocketDisconnect, RuntimeError):
             pass
@@ -406,11 +406,11 @@ def _lan_ips() -> list[str]:
 def main() -> None:
     parser = argparse.ArgumentParser(description="UTi120 thermal camera — web interface")
     parser.add_argument("--host", default="127.0.0.1",
-                        help="địa chỉ lắng nghe (mặc định 127.0.0.1; dùng 0.0.0.0 để mở cho mạng LAN)")
-    parser.add_argument("--port", type=int, default=DEFAULT_PORT, help=f"cổng (mặc định {DEFAULT_PORT})")
-    parser.add_argument("--demo", action="store_true", help="chạy với dữ liệu giả lập, không cần camera")
-    parser.add_argument("--no-browser", action="store_true", help="không tự mở trình duyệt")
-    parser.add_argument("--debug", action="store_true", help="log chi tiết")
+                        help="bind address (default 127.0.0.1; use 0.0.0.0 for LAN access)")
+    parser.add_argument("--port", type=int, default=DEFAULT_PORT, help=f"HTTP port (default {DEFAULT_PORT})")
+    parser.add_argument("--demo", action="store_true", help="run with simulated scene, no camera required")
+    parser.add_argument("--no-browser", action="store_true", help="do not auto-open browser")
+    parser.add_argument("--debug", action="store_true", help="enable verbose debug logging")
     args = parser.parse_args()
 
     # Never crash on consoles that cannot encode Vietnamese text
@@ -429,17 +429,17 @@ def main() -> None:
             port = candidate
             break
     else:
-        raise SystemExit(f"Không tìm được cổng trống từ {args.port} đến {args.port + 19}")
+        raise SystemExit(f"No free port found from {args.port} to {args.port + 19}")
     if port != args.port:
-        logger.warning("Cổng %d đang bận, dùng cổng %d", args.port, port)
+        logger.warning("Port %d in use, switching to port %d", args.port, port)
 
     local_url = f"http://127.0.0.1:{port}/"
     print("=" * 60)
-    print(f"  UTi120 Thermal Web {'(DEMO) ' if args.demo else ''}đang chạy tại: {local_url}")
+    print(f"  UTi120 Thermal Web {'(DEMO) ' if args.demo else ''}running at: {local_url}")
     if args.host == "0.0.0.0":
         for ip in _lan_ips():
-            print(f"  Truy cập từ máy khác trong mạng LAN: http://{ip}:{port}/")
-    print("  Nhấn Ctrl+C để dừng.")
+            print(f"  LAN access from other devices: http://{ip}:{port}/")
+    print("  Press Ctrl+C to stop.")
     print("=" * 60, flush=True)
 
     if not args.no_browser:
@@ -470,7 +470,7 @@ def _install_console_close_handler(recorder: Recorder) -> None:
     def handler(ctrl_type: int) -> int:
         if ctrl_type in (2, 5, 6):  # CTRL_CLOSE, CTRL_LOGOFF, CTRL_SHUTDOWN
             try:
-                recorder.stop("cửa sổ server bị đóng", wait=4.0)
+                recorder.stop("server window closed", wait=4.0)
             except Exception:
                 pass
         return 0  # continue with default handling

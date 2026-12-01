@@ -1,7 +1,7 @@
 @echo off
 rem ==========================================================================
-rem  UTi120 Thermal - ung dung DESKTOP (PyQt6), giong lenh: python -m uti120
-rem  Tu dong tao .venv va cai thu vien neu chua co.
+rem  UTi120 Thermal - DESKTOP application (PyQt6), equivalent to: python -m uti120
+rem  Automatically creates .venv and installs dependencies if missing.
 rem ==========================================================================
 setlocal EnableExtensions
 cd /d "%~dp0"
@@ -11,13 +11,13 @@ call "%~dp0scripts\setup_env.bat" requirements-desktop.txt
 if errorlevel 1 goto :error
 
 echo.
-echo [*] Dang mo ung dung desktop...
+echo [*] Launching desktop application...
 "%PYEXE%" -m uti120 %*
 if errorlevel 1 goto :error
 exit /b 0
 
 :error
 echo.
-echo Nhan phim bat ky de dong cua so...
+echo Press any key to close this window...
 pause >nul
 exit /b 1

@@ -65,10 +65,10 @@ LOW_DISK_BYTES = 1 * 1024 ** 3
 STATUS_PERIOD_S = 1.0
 
 CODECS: dict[str, dict[str, Any]] = {
-    "h264": {"label": "MP4 · H.264 — nhỏ gọn, xem được mọi nơi", "fourcc": "avc1", "ext": ".mp4"},
-    "mp4v": {"label": "MP4 · MPEG-4 — tương thích rộng", "fourcc": "mp4v", "ext": ".mp4"},
-    "mjpg": {"label": "AVI · MJPEG — chỉnh được chất lượng", "fourcc": "MJPG", "ext": ".avi", "quality": True},
-    "ffv1": {"label": "MKV · FFV1 lossless — không mất dữ liệu, file lớn", "fourcc": "FFV1", "ext": ".mkv"},
+    "h264": {"label": "MP4 · H.264 — compact, universal playback", "fourcc": "avc1", "ext": ".mp4"},
+    "mp4v": {"label": "MP4 · MPEG-4 — broad compatibility", "fourcc": "mp4v", "ext": ".mp4"},
+    "mjpg": {"label": "AVI · MJPEG — adjustable quality", "fourcc": "MJPG", "ext": ".avi", "quality": True},
+    "ffv1": {"label": "MKV · FFV1 lossless — zero loss, larger files", "fourcc": "FFV1", "ext": ".mkv"},
 }
 
 DEFAULT_PHOTO_CFG: dict[str, Any] = {
@@ -285,7 +285,7 @@ def open_video_writer(path: Path, fourcc: str, fps: float, size: tuple[int, int]
             if w.isOpened():
                 logger.info("Writing %s via ASCII staging path %s", path.name, tmp)
                 return w, tmp
-    raise IOError(f"Không mở được bộ ghi video {fourcc} cho {path}")
+    raise IOError(f"Unable to open video writer {fourcc} for {path}")
 
 
 def probe_codecs() -> dict[str, bool]:
@@ -379,14 +379,14 @@ class Storage:
         else:
             p = Path(path).expanduser()
             if not p.is_absolute():
-                raise ValueError("Cần đường dẫn đầy đủ, ví dụ D:\\ThermalData")
+                raise ValueError("Absolute path required, e.g. D:\\ThermalData")
             p.mkdir(parents=True, exist_ok=True)
             probe = p / ".uti120_write_test"
             try:
                 probe.write_text("ok")
                 probe.unlink()
             except OSError as e:
-                raise ValueError(f"Không ghi được vào thư mục này: {e}") from e
+                raise ValueError(f"Cannot write to this folder: {e}") from e
             self.custom_root = str(p.resolve())
         self.ensure()
         self.save()
@@ -473,7 +473,7 @@ class PhotoService:
     def capture(self, cfg: dict | None = None) -> dict:
         snap = self.engine.latest
         if snap is None or time.monotonic() - snap.t_mono > 5:
-            raise RuntimeError("Chưa có khung hình mới từ camera")
+            raise RuntimeError("No new thermal frame received from camera yet")
         self.storage.ensure()
         return self.save(snap, self.storage.photos, {**self.storage.photo_cfg, **(cfg or {})})
 
@@ -550,7 +550,7 @@ class _Segment:
             size = (img.shape[1], img.shape[0])
             if self.writer is not None and size != self.size:
                 # rotation changed mid-recording: continue in a new file
-                self.rec.log_event("file_split", f"kích thước khung đổi {self.size} -> {size}")
+                self.rec.log_event("file_split", f"frame size changed {self.size} -> {size}")
                 self.close()
                 self.rec._rotate_segment()
                 return self.rec.segment.write(snap, is_new, calibrating, t)
@@ -695,13 +695,13 @@ class Recorder:
     def validate(self, cfg: dict) -> dict:
         c = {**DEFAULT_RECORD_CFG, **{k: v for k, v in cfg.items() if k in DEFAULT_RECORD_CFG}}
         if c["mode"] not in ("manual", "timer", "sequence"):
-            raise ValueError("Chế độ không hợp lệ")
+            raise ValueError("Invalid recording mode")
         if c["kind"] not in ("video", "timelapse"):
-            raise ValueError("Loại ghi không hợp lệ")
+            raise ValueError("Invalid capture kind")
         if c["codec"] not in CODECS:
-            raise ValueError("Codec không hợp lệ")
+            raise ValueError("Invalid codec")
         if self.codecs and not self.codecs.get(c["codec"]):
-            raise ValueError(f"Codec {c['codec']} không dùng được trên máy này")
+            raise ValueError(f"Codec {c['codec']} is not supported on this machine")
         c["fps"] = float(min(25.0, max(0.2, float(c["fps"]))))
         c["timelapse_interval_s"] = float(min(86400, max(1, float(c["timelapse_interval_s"]))))
         c["quality"] = int(min(100, max(10, int(c["quality"]))))
@@ -710,25 +710,25 @@ class Recorder:
         for k in ("smooth", "overlay", "save_raw", "calibrate_before"):
             c[k] = bool(c[k])
         if c["frame_policy"] not in ("realtime", "unique"):
-            raise ValueError("Chính sách khung hình không hợp lệ")
+            raise ValueError("Invalid frame policy")
         c["duration_s"] = int(max(1, int(c["duration_s"])))
         c["on_s"] = int(max(1, int(c["on_s"])))
         c["off_s"] = int(max(0, int(c["off_s"])))
         c["cycles"] = int(max(0, int(c["cycles"])))
         if c["end_type"] not in ("duration", "at"):
-            raise ValueError("Kiểu kết thúc không hợp lệ")
+            raise ValueError("Invalid end type")
         start = parse_local(c["start_at"]) if c["start_at"] else None
         if c["mode"] == "timer" and c["end_type"] == "at":
             end = parse_local(c["end_at"])
             if end is None:
-                raise ValueError("Hãy chọn thời điểm kết thúc")
+                raise ValueError("Please choose an end time")
             if end <= (start or time.time()) + 1:
-                raise ValueError("Thời điểm kết thúc phải sau thời điểm bắt đầu")
+                raise ValueError("End time must be after start time")
         return c
 
     def save_config(self, cfg: dict) -> dict:
         if self.active:
-            raise RuntimeError("Không thể đổi cấu hình khi đang ghi")
+            raise RuntimeError("Cannot modify config while recording is active")
         c = self.validate(cfg)
         self.cfg = c
         self.storage.record_cfg = c
@@ -739,7 +739,7 @@ class Recorder:
     def start(self, cfg: dict | None = None) -> dict:
         with self._lock:
             if self.active:
-                raise RuntimeError("Đang có phiên ghi chạy")
+                raise RuntimeError("A recording session is already active")
             c = self.validate(cfg if cfg is not None else self.cfg)
             self.cfg = c
             self.storage.record_cfg = c
@@ -747,7 +747,7 @@ class Recorder:
             self.storage.ensure()
             free = shutil.disk_usage(self.storage.root).free
             if free < LOW_DISK_BYTES:
-                raise RuntimeError("Ổ đĩa còn dưới 1 GB trống")
+                raise RuntimeError("Disk has less than 1 GB free space")
             now = time.time()
             self.session_start = now
             self.session_end = None
@@ -843,14 +843,14 @@ class Recorder:
     @staticmethod
     def _plan(c: dict, now: float) -> dict:
         start = parse_local(c["start_at"]) if c["mode"] != "manual" and c["start_at"] else None
-        p: dict[str, Any] = {"mode": c["mode"], "start_at": iso(start) if start else "ngay khi bấm"}
+        p: dict[str, Any] = {"mode": c["mode"], "start_at": iso(start) if start else "immediately on click"}
         if c["mode"] == "timer":
             if c["end_type"] == "at":
                 p["end_at"] = iso(parse_local(c["end_at"]))
             else:
                 p["duration_s"] = c["duration_s"]
         if c["mode"] == "sequence":
-            p.update(on_s=c["on_s"], off_s=c["off_s"], cycles=c["cycles"] or "vô hạn",
+            p.update(on_s=c["on_s"], off_s=c["off_s"], cycles=c["cycles"] or "unlimited",
                      calibrate_before=c["calibrate_before"])
         return p
 
@@ -891,7 +891,7 @@ class Recorder:
         return False
 
     def _calibrate(self) -> None:
-        self.message = "Hiệu chuẩn trước khi quay..."
+        self.message = "Calibrating before recording..."
         self.emit()
         self.log_event("calibrate_before_segment")
         self.engine.request_shutter()
@@ -921,7 +921,7 @@ class Recorder:
         timelapse = c["kind"] == "timelapse"
         period = c["timelapse_interval_s"] if timelapse else 1.0 / c["fps"]
         split = c["split_minutes"] * 60
-        self.state, self.message = "recording", "Đang mở file ghi..."
+        self.state, self.message = "recording", "Opening output file..."
         self.emit()
         self._new_segment(time.time())
         # Opening the encoder can take ~1 s (Windows Media Foundation H.264);
@@ -931,7 +931,7 @@ class Recorder:
         self.segment.start = time.time()
         if duration is not None:
             end = self.segment.start + duration
-        self.message = "Đang ghi"
+        self.message = "Recording"
         self.next_change = end
         self._write_note()
         self.emit()
@@ -955,7 +955,7 @@ class Recorder:
                 break
             if writer.error is not None:
                 self.last_error = str(writer.error)
-                self.stop_reason = f"lỗi ghi: {writer.error}"
+                self.stop_reason = f"write error: {writer.error}"
                 break
             mono = time.monotonic()
             if mono < next_tick:
@@ -967,13 +967,13 @@ class Recorder:
                 skipped = int(behind / period)
                 self.skipped_ticks += skipped
                 next_tick += skipped * period
-                self.log_event("ticks_skipped", f"{skipped} (máy xử lý chậm)")
+                self.log_event("ticks_skipped", f"{skipped} (host CPU overloaded)")
             snap = self.engine.latest
             calibrating = self.engine.state == "calibrating"
             age = (time.monotonic() - snap.t_mono) if snap is not None else None
             if snap is None or (age > GAP_LIMIT_S and not (calibrating and age < 30)):
                 if not gap_logged:
-                    self.log_event("gap_start", "không có khung hình từ camera")
+                    self.log_event("gap_start", "no frames from camera")
                     gap_logged = True
             else:
                 if gap_logged:
@@ -986,7 +986,7 @@ class Recorder:
                     else:
                         self.dropped_frames += 1
                         if not drop_logged:
-                            self.log_event("frames_dropped", "bộ mã hoá không theo kịp — giảm độ phân giải/FPS hoặc đổi codec")
+                            self.log_event("frames_dropped", "encoder falling behind — lower resolution/FPS or change codec")
                             drop_logged = True
                     last_seq = snap.seq
             if split and not timelapse and now - seg_start >= split:
@@ -1000,20 +1000,20 @@ class Recorder:
             if now - last_disk >= 10:
                 last_disk = now
                 if shutil.disk_usage(self.session_dir).free < LOW_DISK_BYTES:
-                    self.stop_reason = "ổ đĩa sắp đầy (< 1 GB)"
+                    self.stop_reason = "low disk space (< 1 GB)"
                     self.log_event("low_disk")
                     self._stop.set()
         # flush everything still queued, then close the files
         loop_end = time.time()
         pending = writer.q.qsize()
         if pending:
-            self.message = f"Đang lưu nốt {pending} khung trong hàng đợi..."
+            self.message = f"Flushing {pending} queued frame(s)..."
             self.emit()
         writer.offer(None, block=True)
         writer.join()
         if writer.error is not None and self.last_error is None:
             self.last_error = str(writer.error)
-            self.stop_reason = f"lỗi ghi: {writer.error}"
+            self.stop_reason = f"write error: {writer.error}"
         self.queue_len = 0
         seg = self.segment
         if seg is not None:
@@ -1031,7 +1031,7 @@ class Recorder:
         try:
             start = parse_local(c["start_at"]) if c["mode"] != "manual" and c["start_at"] else None
             if start and start > time.time():
-                if not self._wait_until(start, "waiting", "Chờ đến giờ bắt đầu"):
+                if not self._wait_until(start, "waiting", "Waiting for scheduled start"):
                     return
             self.log_event("session_start")
             if c["mode"] == "manual":
@@ -1042,7 +1042,7 @@ class Recorder:
                 else:
                     self._record_until(duration=c["duration_s"])
                 if not self._stop.is_set():
-                    self.stop_reason = "hết thời gian hẹn giờ"
+                    self.stop_reason = "timer duration elapsed"
             else:
                 while not self._stop.is_set():
                     self.cycle += 1
@@ -1054,16 +1054,16 @@ class Recorder:
                     if self._stop.is_set():
                         break
                     if c["cycles"] and self.cycle >= c["cycles"]:
-                        self.stop_reason = f"đã đủ {c['cycles']} chu kỳ"
+                        self.stop_reason = f"completed {c['cycles']} cycle(s)"
                         break
                     if c["off_s"] > 0:
-                        self.log_event("off_start", f"nghỉ {c['off_s']} s")
-                        if not self._wait_until(time.time() + c["off_s"], "off", "Đang nghỉ giữa các lượt quay"):
+                        self.log_event("off_start", f"pausing {c['off_s']} s")
+                        if not self._wait_until(time.time() + c["off_s"], "off", "Resting between sequence cycles"):
                             break
         except Exception as e:
             logger.exception("Recorder crashed")
             self.last_error = str(e)
-            self.stop_reason = f"lỗi: {e}"
+            self.stop_reason = f"error: {e}"
         finally:
             if self.segment is not None:
                 self.segment.close()
@@ -1077,7 +1077,7 @@ class Recorder:
                     logger.warning("Error saving hardware telemetry: %s", exc)
                 self._telemetry_logger = None
             if self.stop_reason is None:
-                self.stop_reason = "người dùng dừng"
+                self.stop_reason = "stopped by user"
             self.log_event("session_end", self.stop_reason)
             self._write_note()
             if self._events_f is not None:
@@ -1086,7 +1086,7 @@ class Recorder:
                 except OSError:
                     pass
             self._events_f = self._events_w = None
-            self.state, self.message, self.next_change = "idle", f"Đã dừng: {self.stop_reason}", None
+            self.state, self.message, self.next_change = "idle", f"Stopped: {self.stop_reason}", None
             _keep_awake(False)
             self._thread = None
             self.emit()
@@ -1095,13 +1095,13 @@ class Recorder:
     def _describe_mode(self) -> str:
         c = self.cfg
         if c["mode"] == "manual":
-            return "Thủ công — ghi từ lúc bấm đến khi bấm dừng"
+            return "Manual — record from Start until Stop"
         if c["mode"] == "timer":
-            end = (f"đến {human_dt(parse_local(c['end_at']))}" if c["end_type"] == "at"
+            end = (f"until {human_dt(parse_local(c['end_at']))}" if c["end_type"] == "at"
                    else f"trong {human_dur(c['duration_s'])}")
-            return f"Hẹn giờ — ghi {end}"
-        cyc = f"{c['cycles']} chu kỳ" if c["cycles"] else "lặp đến khi dừng"
-        return f"Chu kỳ — quay {human_dur(c['on_s'])}, nghỉ {human_dur(c['off_s'])}, {cyc}"
+            return f"Timer — record {end}"
+        cyc = f"{c['cycles']} cycle(s)" if c["cycles"] else "repeat until stopped"
+        return f"Sequence — ON {human_dur(c['on_s'])}, OFF {human_dur(c['off_s'])}, {cyc}"
 
     def _write_note(self) -> None:
         if self.session_dir is None:
@@ -1137,77 +1137,77 @@ class Recorder:
             logger.warning("Could not write session.json: %s", e)
             return
         codec = CODECS[c["codec"]]
-        res = f"{w}x{h}" if w else f"{120 * c['scale']}x{90 * c['scale']} (hoặc xoay 90°)"
+        res = f"{w}x{h}" if w else f"{120 * c['scale']}x{90 * c['scale']} (or rotated 90°)"
         lines = [
-            "UTi120 — GHI DỮ LIỆU CAMERA NHIỆT",
+            "UTi120 — THERMAL CAMERA RECORDING",
             "=" * 60,
-            f"Phiên ghi        : {self.session_name}",
-            f"Chế độ           : {self._describe_mode()}",
-            f"Bắt đầu dự kiến  : {self.planned.get('start_at')}",
-            f"Tạo phiên lúc    : {human_dt(self.session_start)}",
-            f"Kết thúc lúc     : {human_dt(self.session_end)}" + (f"  ({self.stop_reason})" if self.session_end else "  (đang ghi)"),
-            f"Thời lượng phiên : {human_dur((self.session_end or time.time()) - (self.session_start or time.time()))}",
+            f"Session          : {self.session_name}",
+            f"Mode             : {self._describe_mode()}",
+            f"Planned start    : {self.planned.get('start_at')}",
+            f"Session created  : {human_dt(self.session_start)}",
+            f"Ended at         : {human_dt(self.session_end)}" + (f"  ({self.stop_reason})" if self.session_end else "  (recording)"),
+            f"Session duration : {human_dur((self.session_end or time.time()) - (self.session_start or time.time()))}",
             "",
-            "CẤU HÌNH GHI",
+            "RECORDING SETTINGS",
             "-" * 60,
         ]
         if c["kind"] == "timelapse":
-            lines += [f"Loại             : Ảnh định kỳ (timelapse), mỗi {c['timelapse_interval_s']:g} s",
-                      f"Ảnh màu          : ×{c['scale']} ({120 * c['scale']}x{90 * c['scale']}), nội suy {'bicubic' if c['smooth'] else 'không'}",
-                      f"TIFF nhiệt độ    : {'có' if c['save_raw'] else 'không'}"]
+            lines += [f"Type             : Timelapse images, every {c['timelapse_interval_s']:g} s",
+                      f"Color image      : ×{c['scale']} ({120 * c['scale']}x{90 * c['scale']}), interpolation {'bicubic' if c['smooth'] else 'none'}",
+                      f"Radiometric TIFF : {'yes' if c['save_raw'] else 'no'}"]
         else:
-            lines += [f"Loại             : Video",
-                      f"Độ phân giải     : {res} (cảm biến gốc 120x90, phóng ×{c['scale']}, nội suy {'bicubic' if c['smooth'] else 'không'})",
+            lines += [f"Type             : Video",
+                      f"Resolution       : {res} (native 120x90, scale ×{c['scale']}, interpolation {'bicubic' if c['smooth'] else 'none'})",
                       f"FPS              : {c['fps']:g}",
-                      f"Codec            : {codec['label']}" + (f", chất lượng {c['quality']}" if codec.get("quality") else ""),
-                      f"Khung hình       : {'thời gian thực (lặp khung cuối khi camera tạm dừng)' if c['frame_policy'] == 'realtime' else 'chỉ ghi khung mới'}",
-                      f"Chia file        : {('mỗi ' + str(c['split_minutes']) + ' phút') if c['split_minutes'] else 'không chia'}",
-                      f"Dữ liệu nhiệt thô: {'có (*_temps.raw)' if c['save_raw'] else 'không'}"]
-        lines += [f"Chữ trên ảnh     : {'có (thời gian, tâm/max/min, thang màu)' if c['overlay'] else 'không'}"]
+                      f"Codec            : {codec['label']}" + (f", quality {c['quality']}" if codec.get("quality") else ""),
+                      f"Frame policy     : {'real-time (repeat last frame during pause)' if c['frame_policy'] == 'realtime' else 'unique frames only'}",
+                      f"File splitting   : {('every ' + str(c['split_minutes']) + ' min') if c['split_minutes'] else 'disabled'}",
+                      f"Raw thermal data : {'yes (*_temps.raw)' if c['save_raw'] else 'no'}"]
+        lines += [f"Burnt-in overlay : {'yes (timestamp, center/max/min, colorbar)' if c['overlay'] else 'no'}"]
         if c["mode"] == "sequence":
-            lines += [f"Hiệu chuẩn trước mỗi lượt: {'có' if c['calibrate_before'] else 'không'}"]
+            lines += [f"Calibrate pre-cycle: {'yes' if c['calibrate_before'] else 'no'}"]
         pal = PALETTES[int(s.get("palette", 5)) % len(PALETTES)][0]
         cal = s.get("cal_interval", 60)
         lines += [
             "",
-            "CÀI ĐẶT CAMERA LÚC BẮT ĐẦU",
+            "CAMERA SETTINGS AT START",
             "-" * 60,
-            f"Thiết bị         : {dev.get('vendor', '')} {dev.get('model', '')}  serial {dev.get('serial', '-')}  FW {dev.get('sw_version', '-')}",
-            f"Bảng màu         : {pal}",
-            f"Hệ số phát xạ    : {s.get('emissivity')}",
-            f"Nhiệt độ môi trường: {s.get('ambient_temp')} °C",
-            f"Độ sáng / tương phản: {s.get('brightness')} / {s.get('contrast')}",
-            f"Lọc nhiễu (TFF)  : {s.get('tff_std')}",
-            f"Khoá dải màu     : {'có' if s.get('lock_range') else 'không'}",
-            f"Xoay / lật       : {s.get('rotation')}° / {'có' if s.get('flip') else 'không'}",
-            f"Hiệu chuẩn tự động: {('mỗi ' + str(cal) + ' s') if cal else 'chỉ khi nhiệt độ cảm biến trôi'}",
-            "(Mọi thay đổi cài đặt trong lúc ghi được ghi lại trong events.csv)",
+            f"Device           : {dev.get('vendor', '')} {dev.get('model', '')}  serial {dev.get('serial', '-')}  FW {dev.get('sw_version', '-')}",
+            f"Palette          : {pal}",
+            f"Emissivity       : {s.get('emissivity')}",
+            f"Ambient temp     : {s.get('ambient_temp')} °C",
+            f"Brightness / Contrast: {s.get('brightness')} / {s.get('contrast')}",
+            f"Noise filter (TFF): {s.get('tff_std')}",
+            f"Lock range       : {'yes' if s.get('lock_range') else 'no'}",
+            f"Rotation / Flip  : {s.get('rotation')}° / {'yes' if s.get('flip') else 'no'}",
+            f"Auto-calibration : {('every ' + str(cal) + ' s') if cal else 'drift-triggered only'}",
+            "(Any setting changes during recording are logged in events.csv)",
             "",
-            f"CÁC ĐOẠN ĐÃ GHI ({len(segs)})",
+            f"RECORDED SEGMENTS ({len(segs)})",
             "-" * 60,
         ]
         for sg in segs:
-            lines.append(f"#{sg['index']:03d}  {human_dt(parse_iso(sg['start']))} → {human_dt(parse_iso(sg['end'])) if sg['end'] else '(đang ghi)'}"
-                         f"  {human_dur(sg['duration_s'])}  khung={sg['frames']} (mới {sg['new_frames']}, lặp {sg['repeated_frames']})")
+            lines.append(f"#{sg['index']:03d}  {human_dt(parse_iso(sg['start']))} → {human_dt(parse_iso(sg['end'])) if sg['end'] else '(recording)'}"
+                         f"  {human_dur(sg['duration_s'])}  frames={sg['frames']} (new {sg['new_frames']}, repeated {sg['repeated_frames']})")
             for f in sg["files"]:
                 lines.append(f"       {f}")
         if self.dropped_frames or self.skipped_ticks:
-            lines += ["", f"CẢNH BÁO: {self.dropped_frames} khung bị bỏ do bộ mã hoá không theo kịp, "
-                          f"{self.skipped_ticks} nhịp bị bỏ do máy chậm. Thời gian thực của từng khung xem trong *_frames.csv."]
+            lines += ["", f"WARNING: {self.dropped_frames} frames dropped because encoder fell behind, "
+                          f"{self.skipped_ticks} ticks skipped due to slow host CPU. See *_frames.csv for exact timestamps."]
         else:
-            lines += ["", "Không có khung nào bị bỏ (máy theo kịp tốc độ ghi)."]
+            lines += ["", "No frames dropped (host kept up with target FPS)."]
         lines += [
             "",
-            "GHI CHÚ DỮ LIỆU",
+            "DATA FORMAT NOTES",
             "-" * 60,
-            "* *_frames.csv: mỗi dòng = 1 khung trong video; is_new_frame=0 nghĩa là lặp lại khung trước",
-            "  (camera đang hiệu chuẩn màn trập ~2-3 s), calibrating=1 đánh dấu các khung này.",
-            "* *_temps.raw: int16 little-endian, nhiệt độ °C = giá trị / 50, mỗi khung = width*height giá trị,",
-            "  cùng hướng xoay/lật với video. Đọc bằng Python:",
+            "* *_frames.csv: 1 row per video frame; is_new_frame=0 indicates a repeated frame",
+            "  (during ~2-3s shutter calibration), calibrating=1 flags those frames.",
+            "* *_temps.raw: int16 little-endian, temp °C = value / 50, each frame = width*height values,",
+            "  matching video rotation/flip orientation. Read in Python via:",
             "    import numpy as np, pandas as pd",
             "    f = pd.read_csv('segXXX_frames.csv'); h, w = f.height[0], f.width[0]",
             "    temps = np.fromfile('segXXX_temps.raw', '<i2').reshape(-1, h, w) / 50.0",
-            "* events.csv: hiệu chuẩn, mất kết nối, thay đổi cài đặt, chia file, bắt đầu/kết thúc đoạn.",
+            "* events.csv: calibrations, disconnects, setting changes, file splits, segment start/end.",
         ]
         try:
             (self.session_dir / "NOTE.txt").write_text("\n".join(lines) + "\n", encoding="utf-8-sig")
@@ -1243,7 +1243,7 @@ def list_dir(path: str | None) -> dict:
         p = Path(path).expanduser()
     p = p.resolve()
     if not p.is_dir():
-        raise ValueError("Thư mục không tồn tại")
+        raise ValueError("Folder does not exist")
     dirs = []
     try:
         for e in sorted(os.scandir(p), key=lambda e: e.name.lower()):
@@ -1253,7 +1253,7 @@ def list_dir(path: str | None) -> dict:
             except OSError:
                 continue
     except PermissionError as e:
-        raise ValueError("Không có quyền đọc thư mục này") from e
+        raise ValueError("Permission denied to read this folder") from e
     parent = str(p.parent) if p.parent != p else None
     return {"path": str(p), "parent": parent, "dirs": dirs, "drives": drives,
             "home": str(Path.home()), "sep": os.sep}

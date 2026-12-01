@@ -6,7 +6,7 @@ from typing import Dict, Any, List, Optional
 import pandas as pd
 import numpy as np
 
-from ..models.backbones import get_backbone_specs, BACKBONE_SPECS
+from ..models.backbones import get_backbone_specs, normalize_backbone_name, BACKBONE_SPECS
 from .validator import validate_static_feature_names
 
 SUPPORTED_BACKBONES = sorted(list(BACKBONE_SPECS.keys()))
@@ -25,8 +25,9 @@ def build_static_feature_dict(
     hardware = hardware_context or {}
     task = task_context or {}
 
-    # Extract backbone specs
-    backbone_name = str(config.get("backbone", "EfficientNet-B0")).strip()
+    # Extract backbone specs using normalized canonical name
+    raw_backbone = str(config.get("backbone", "EfficientNet-B0")).strip()
+    backbone_name = normalize_backbone_name(raw_backbone)
     specs = get_backbone_specs(backbone_name)
 
     features: Dict[str, float] = {}
@@ -41,7 +42,7 @@ def build_static_feature_dict(
 
     # One-hot encoding for backbones
     for b in SUPPORTED_BACKBONES:
-        col_name = f"config_backbone_{b.replace('-', '_')}"
+        col_name = f"config_backbone_{b.replace('-', '_').replace(' ', '_')}"
         features[col_name] = 1.0 if backbone_name == b else 0.0
 
     # 2. Hardware features
@@ -62,7 +63,9 @@ def build_static_feature_dict(
 
     cpu_temp = pre_run_state.get("cpu_temp_current_c")
     features["pre_run_cpu_temp_current_c"] = float(cpu_temp) if cpu_temp is not None else 50.0
-    features["pre_run_ambient_temp_c"] = float(pre_run_state.get("ambient_temp_c", 28.0))
+    features["pre_run_ambient_temp_c"] = float(
+        pre_run_state.get("ambient_temp_c", pre_run_state.get("ambient_temp_current_c", 28.0))
+    )
 
     # 4b. Pre-run IR Thermography Features (Surface & ROI)
     surface_temp = pre_run_state.get("surface_temp_current_c", pre_run_state.get("surface_temp_mean_c", 38.0))

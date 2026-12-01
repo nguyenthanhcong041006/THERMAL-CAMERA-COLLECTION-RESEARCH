@@ -96,7 +96,7 @@
       else onFrame(ev.data);
     };
     ws.onclose = () => {
-      setStatus({ state: "offline", message: "Mất kết nối tới máy chủ — đang thử lại..." });
+      setStatus({ state: "offline", message: "Lost connection to server — retrying..." });
       setTimeout(connect, 1500);
     };
   }
@@ -133,8 +133,8 @@
 
   // ------------------------------------------------------------- status
   const STATE_TEXT = {
-    starting: "Đang khởi động", searching: "Đang tìm camera", initializing: "Đang khởi tạo",
-    streaming: "Đang hoạt động", calibrating: "Đang hiệu chuẩn", error: "Lỗi", offline: "Mất kết nối",
+    starting: "Starting", searching: "Searching camera", initializing: "Initializing",
+    streaming: "Streaming", calibrating: "Calibrating", error: "Error", offline: "Offline",
   };
   function setStatus(st) {
     const prev = S.settings;
@@ -144,7 +144,7 @@
     $("statusPill").title = S.status.message || "";
     if (st.device) {
       const d = st.device;
-      $("deviceLabel").textContent = d.model ? `${d.vendor && d.vendor !== "-" ? d.vendor + " " : ""}${d.model}` : "Camera nhiệt UNI-T";
+      $("deviceLabel").textContent = d.model ? `${d.vendor && d.vendor !== "-" ? d.vendor + " " : ""}${d.model}` : "UNI-T Thermal Camera";
       $("kvModel").textContent = d.model || "—";
       $("kvSerial").textContent = d.serial || "—";
       $("kvFw").textContent = d.sw_version ? `SW ${d.sw_version} · HW ${d.hw_version || "?"}` : "—";
@@ -169,13 +169,13 @@
     ov.classList.toggle("error", st === "error" || st === "offline");
     if (!show) return;
     const titles = {
-      starting: "Đang khởi động...", searching: "Đang tìm camera UTi120...", initializing: "Đang khởi tạo camera...",
-      calibrating: "Đang hiệu chuẩn...", streaming: "Đang chờ khung hình...", error: "Có lỗi xảy ra", offline: "Mất kết nối tới máy chủ",
+      starting: "Starting up...", searching: "Searching for UTi120 camera...", initializing: "Initializing camera...",
+      calibrating: "Calibrating...", streaming: "Waiting for frame...", error: "An error occurred", offline: "Lost connection to server",
     };
-    $("overlayTitle").textContent = titles[st] || "Đang chờ...";
+    $("overlayTitle").textContent = titles[st] || "Waiting...";
     let sub = S.status.message || "";
-    if (st === "searching") sub += " — Kiểm tra: cắm thẳng vào máy (không qua hub), thử lật đầu USB-C, driver WinUSB đã cài bằng Zadig, và đã tắt ứng dụng desktop.";
-    if (st === "offline") sub = "Kiểm tra cửa sổ dòng lệnh của server còn chạy không.";
+    if (st === "searching") sub += " — Check: plug directly into USB port (avoid hubs), try flipping USB-C connector, ensure WinUSB driver via Zadig, and close desktop app.";
+    if (st === "offline") sub = "Verify that the backend server terminal window is still running.";
     $("overlaySub").textContent = sub;
   }
   function updateCalBadge() {
@@ -305,7 +305,7 @@
     $("btnRecord").addEventListener("click", toggleRecording);
     $("btnShutter").addEventListener("click", shutter);
     $("btnShutter2").addEventListener("click", shutter);
-    $("btnNuc").addEventListener("click", () => { send({ cmd: "nuc" }); toast("Đang chạy NUC đầy đủ..."); });
+    $("btnNuc").addEventListener("click", () => { send({ cmd: "nuc" }); toast("Running full NUC..."); });
     $("btnHelp").addEventListener("click", () => $("helpDialog").showModal());
     $("btnTheme").addEventListener("click", () => { S.theme = S.theme === "dark" ? "light" : "dark"; applyTheme(); persist(); drawGraph(); });
 
@@ -320,7 +320,7 @@
     });
     $("btnGraphPause").addEventListener("click", () => {
       S.graph.paused = !S.graph.paused;
-      $("btnGraphPause").textContent = S.graph.paused ? "Tiếp tục" : "Tạm dừng";
+      $("btnGraphPause").textContent = S.graph.paused ? "Resume" : "Pause";
     });
     $("btnGraphClear").addEventListener("click", () => { S.graph.samples = []; drawGraph(); });
     $("btnGraphCsv").addEventListener("click", exportCsv);
@@ -344,7 +344,7 @@
 
   const toggleLock = () => setSetting("lock_range", !S.settings.lock_range);
   const rotate = () => setSetting("rotation", ((S.settings.rotation || 0) + 90) % 360);
-  const shutter = () => { send({ cmd: "shutter" }); toast("Đang hiệu chuẩn màn trập..."); };
+  const shutter = () => { send({ cmd: "shutter" }); toast("Running shutter calibration..."); };
 
   function setView(v) {
     S.view = v;
@@ -367,7 +367,7 @@
       p.lut.forEach((c, i) => { lut[i * 3] = c[0]; lut[i * 3 + 1] = c[1]; lut[i * 3 + 2] = c[2]; });
       return lut;
     });
-    const VI = { "Iron": "Iron (sắt nung)", "Rainbow": "Cầu vồng", "White Hot": "Trắng = nóng", "Black Hot": "Đen = nóng", "Jet": "Jet", "Inferno": "Inferno" };
+    const VI = { "Iron": "Iron", "Rainbow": "Rainbow", "White Hot": "White Hot", "Black Hot": "Black Hot", "Jet": "Jet", "Inferno": "Inferno" };
     S.cfg.palettes.forEach((p, i) => {
       const b = document.createElement("button");
       b.className = "palette-btn";
@@ -714,7 +714,7 @@
 
   function addProbe(x, y) {
     const max = S.cfg ? S.cfg.max_probes : 10;
-    if (S.probes.length >= max) { toast(`Tối đa ${max} điểm đo. Chuột phải để xoá bớt.`); return; }
+    if (S.probes.length >= max) { toast(`Max ${max} probes reached. Right-click to remove one.`); return; }
     S.probes.push({ x, y });
     renderProbeList();
   }
@@ -743,13 +743,13 @@
     const ul = $("probeList");
     $("probeCount").textContent = S.probes.length;
     if (!S.probes.length) {
-      ul.innerHTML = `<li class="empty">Nhấp lên ảnh để đặt tối đa ${S.cfg ? S.cfg.max_probes : 10} điểm đo.</li>`;
+      ul.innerHTML = `<li class="empty">Click on image to place up to ${S.cfg ? S.cfg.max_probes : 10} probes.</li>`;
       return;
     }
     ul.innerHTML = "";
     S.probes.forEach((p, i) => {
       const li = document.createElement("li");
-      li.innerHTML = `<span class="pid">${i + 1}</span><span class="pos">(${p.x}, ${p.y})</span><span class="ptemp" data-i="${i}">${fmt(tempAt(p.x, p.y))}</span><button title="Xoá điểm">×</button>`;
+      li.innerHTML = `<span class="pid">${i + 1}</span><span class="pos">(${p.x}, ${p.y})</span><span class="ptemp" data-i="${i}">${fmt(tempAt(p.x, p.y))}</span><button title="Remove probe">×</button>`;
       li.querySelector("button").addEventListener("click", () => { S.probes.splice(i, 1); renderProbeList(); markDirty(); });
       ul.appendChild(li);
     });
@@ -758,8 +758,8 @@
   function updateRoiCard() {
     const st = roiStats(S.roi);
     $("btnClearRoi").hidden = !S.roi;
-    if (!st) { $("stRoi").textContent = "Kéo chuột trên ảnh để chọn"; return; }
-    $("stRoi").innerHTML = `<div class="roi-grid"><span>Tâm <b>${fmt(st.center)}</b></span><span>TB <b>${fmt(st.avg)}</b></span><span>ΔT <b>${(unitConv(st.delta) - unitConv(0)).toFixed(1)}°${S.unit}</b></span><span>Max <b style="color:var(--hot)">${fmt(st.max)}</b></span><span>Min <b style="color:var(--cold)">${fmt(st.min)}</b></span><span class="muted">${st.n} px</span></div>`;
+    if (!st) { $("stRoi").textContent = "Drag on image to select ROI"; return; }
+    $("stRoi").innerHTML = `<div class="roi-grid"><span>Center <b>${fmt(st.center)}</b></span><span>Avg <b>${fmt(st.avg)}</b></span><span>ΔT <b>${(unitConv(st.delta) - unitConv(0)).toFixed(1)}°${S.unit}</b></span><span>Max <b style="color:var(--hot)">${fmt(st.max)}</b></span><span>Min <b style="color:var(--cold)">${fmt(st.min)}</b></span><span class="muted">${st.n} px</span></div>`;
   }
 
   let lastStats = 0;
@@ -778,13 +778,13 @@
     $("kvFpa").textContent = `${m.fpa.toFixed(2)}°C`;
     $("kvShutter").textContent = `${m.shutter.toFixed(2)}°C`;
     $("kvLens").textContent = `${m.lens.toFixed(2)}°C`;
-    $("kvRange").textContent = (m.range === "high" ? "Cao (120–400°C)" : "Thấp (−20–150°C)") + (m.calibrated ? "" : " · chưa hiệu chuẩn");
+    $("kvRange").textContent = (m.range === "high" ? "High (120–400°C)" : "Low (−20–150°C)") + (m.calibrated ? "" : " · uncalibrated");
     const c = m.cal;
     if (c) {
       const parts = [];
       if (c.periodic_remaining != null) parts.push(`${Math.ceil(c.periodic_remaining)} s`);
-      else parts.push("khởi động");
-      parts.push(`trôi ${Math.round(c.shutter_drift_pct)}%`);
+      else parts.push("warmup");
+      parts.push(`drift ${Math.round(c.shutter_drift_pct)}%`);
       $("kvCal").textContent = parts.join(" · ");
     }
     document.querySelectorAll("#probeList .ptemp").forEach((el) => {
@@ -831,7 +831,7 @@
     const a = S.alarm, active = S.alarmState.high || S.alarmState.low;
     const b = $("alarmBadge");
     b.className = "badge" + (active ? " alert" : (a.highOn || a.lowOn) ? "" : " off");
-    b.textContent = active ? "BÁO ĐỘNG" : (a.highOn || a.lowOn) ? "bật" : "tắt";
+    b.textContent = active ? "ALARM" : (a.highOn || a.lowOn) ? "on" : "off";
   }
 
   function checkAlarm() {
@@ -850,8 +850,8 @@
     if (active) {
       const srcName = ($("alarmSource").selectedOptions[0] || {}).textContent || "";
       banner.textContent = st.high
-        ? `⚠ Nhiệt độ cao (${srcName}): ${fmt(v)} ≥ ${fmt(a.high)}`
-        : `⚠ Nhiệt độ thấp (${srcName}): ${fmt(v)} ≤ ${fmt(a.low)}`;
+        ? `⚠ High temp (${srcName}): ${fmt(v)} ≥ ${fmt(a.high)}`
+        : `⚠ Low temp (${srcName}): ${fmt(v)} ≤ ${fmt(a.low)}`;
     }
     if (active !== prevActive) {
       updateAlarmBadge();
@@ -864,9 +864,9 @@
   // ------------------------------------------------------------- graph
   const gCanvas = $("graph"), gctx = gCanvas.getContext("2d");
   const SERIES = [
-    { key: "max", name: "Cao nhất", color: "#ff4d4f" },
-    { key: "center", name: "Tâm", color: "#ff9f43" },
-    { key: "min", name: "Thấp nhất", color: "#3ea6ff" },
+    { key: "max", name: "Max", color: "#ff4d4f" },
+    { key: "center", name: "Center", color: "#ff9f43" },
+    { key: "min", name: "Min", color: "#3ea6ff" },
     { key: "roi", name: "ROI TB", color: "#34d399" },
   ];
   const MAX_SAMPLES = 2 * 3600 * 2; // 2 hours at 2 Hz
@@ -934,7 +934,7 @@
     gctx.fillStyle = muted;
     if (!data.length || !visible.length) {
       gctx.textAlign = "center"; gctx.textBaseline = "middle";
-      gctx.fillText("Chưa có dữ liệu — biểu đồ ghi 2 mẫu/giây khi camera đang hoạt động", W / 2, H / 2);
+      gctx.fillText("No data yet — graph logs 2 samples/sec while camera streams", W / 2, H / 2);
       return;
     }
     let lo = Infinity, hi = -Infinity;
@@ -1015,14 +1015,14 @@
   }
 
   function exportCsv() {
-    if (!S.graph.samples.length) { toast("Chưa có dữ liệu biểu đồ để xuất"); return; }
+    if (!S.graph.samples.length) { toast("No graph samples to export yet"); return; }
     const rows = ["timestamp,center_c,max_c,min_c,roi_avg_c"];
     for (const s of S.graph.samples) {
       const f = (v) => (v == null ? "" : v.toFixed(2));
       rows.push([new Date(s.t).toISOString(), f(s.center), f(s.max), f(s.min), f(s.roi)].join(","));
     }
     download(new Blob([rows.join("\n")], { type: "text/csv" }), `thermal_graph_${tsName()}.csv`);
-    toast("Đã xuất CSV", "ok");
+    toast("Exported CSV", "ok");
   }
 
   // ------------------------------------------------------- storage / photos / recording
@@ -1051,7 +1051,7 @@
   const fmtHuman = (s) => {
     s = Math.round(s);
     const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
-    return [h && `${h} giờ`, m && `${m} phút`, x && `${x} giây`].filter(Boolean).join(" ") || "0 giây";
+    return [h && `${h} hr`, m && `${m} min`, x && `${x} sec`].filter(Boolean).join(" ") || "0 sec";
   };
   const fmtWhen = (v) => {
     if (!v) return "—";
@@ -1102,7 +1102,7 @@
   const maxFps = (c, k) => Math.min(25, 1000 / benchAt(c, k)[1]);
 
   function fillScaleSelect(sel) {
-    sel.innerHTML = SCALES.map((k) => `<option value="${k}">${120 * k}×${90 * k}${k === 1 ? " (gốc cảm biến)" : ` (×${k})`}</option>`).join("");
+    sel.innerHTML = SCALES.map((k) => `<option value="${k}">${120 * k}×${90 * k}${k === 1 ? " (native)" : ` (×${k})`}</option>`).join("");
   }
 
   // Video bytes per hour for a config at a given scale (see BYTES_PER_PX).
@@ -1117,10 +1117,10 @@
     const sel = $("qScale");
     [...sel.options].forEach((o) => {
       const k = Number(o.value);
-      const base = `${120 * k}×${90 * k}${k === 1 ? " (gốc cảm biến)" : ` (×${k})`}`;
+      const base = `${120 * k}×${90 * k}${k === 1 ? " (native)" : ` (×${k})`}`;
       const mf = maxFps(c, k);
       o.textContent = c.kind === "video"
-        ? `${base} — ~${fmtBytes(videoBytesPerHour(c, k) + rawBytesPerHour(c))}/giờ${mf < c.fps ? ` — máy chỉ đạt ~${Math.floor(mf)} fps` : ""}`
+        ? `${base} — ~${fmtBytes(videoBytesPerHour(c, k) + rawBytesPerHour(c))}/hr${mf < c.fps ? ` — host max ~${Math.floor(mf)} fps` : ""}`
         : base;
     });
   }
@@ -1206,8 +1206,8 @@
     document.querySelectorAll("#recConfig .video-only").forEach((el) => { el.hidden = kind !== "video"; });
     $("qQualityRow").hidden = kind !== "video" || $("qCodec").value !== "mjpg";
     $("qRawLabel").textContent = kind === "video"
-      ? "Lưu dữ liệu nhiệt độ thô từng pixel (.raw, không mất mát)"
-      : "Lưu kèm TIFF nhiệt độ °C cho mỗi ảnh";
+      ? "Save per-pixel raw thermal matrix (.raw, lossless)"
+      : "Save radiometric °C TIFF with each image";
     const c = cfgFromForm();
     $("planText").textContent = planText(c);
     $("sizeHint").textContent = sizeText(c);
@@ -1215,17 +1215,17 @@
   }
 
   function planText(c) {
-    const at = (v) => (v ? fmtWhen(v) : "ngay khi bấm");
+    const at = (v) => (v ? fmtWhen(v) : "immediately");
     if (c.mode === "manual") {
-      return `Ghi liên tục từ lúc bấm đến khi bấm Dừng${c.kind === "video" && c.split_minutes ? `, cứ ${c.split_minutes} phút tạo một file mới` : ""}.`;
+      return `Record continuously until Stop${c.kind === "video" && c.split_minutes ? `, splitting file every ${c.split_minutes} min` : ""}.`;
     }
     if (c.mode === "timer") {
-      if (c.end_type === "at") return `Bắt đầu ${at(c.start_at)}, tự dừng lúc ${c.end_at ? fmtWhen(c.end_at) : "(chưa chọn)"}.`;
-      return `Bắt đầu ${at(c.start_at)}, ghi trong ${fmtHuman(c.duration_s)} rồi tự dừng.`;
+      if (c.end_type === "at") return `Start ${at(c.start_at)}, auto-stop at ${c.end_at ? fmtWhen(c.end_at) : "(not set)"}.`;
+      return `Start ${at(c.start_at)}, record for ${fmtHuman(c.duration_s)}, then auto-stop.`;
     }
-    const cyc = c.cycles ? `${c.cycles} chu kỳ (tổng ~${fmtHuman(c.cycles * (c.on_s + c.off_s))})` : "lặp lại đến khi bấm Dừng";
+    const cyc = c.cycles ? `${c.cycles} cycles (total ~${fmtHuman(c.cycles * (c.on_s + c.off_s))})` : "repeat until Stop";
     const pct = c.on_s + c.off_s ? Math.round((c.on_s / (c.on_s + c.off_s)) * 100) : 100;
-    return `Bắt đầu ${at(c.start_at)}: quay ${fmtHuman(c.on_s)} → nghỉ ${fmtHuman(c.off_s)} → ${cyc}. Có dữ liệu ~${pct}% thời gian${c.calibrate_before ? ", hiệu chuẩn trước mỗi lượt" : ""}.`;
+    return `Start ${at(c.start_at)}: ON ${fmtHuman(c.on_s)} → OFF ${fmtHuman(c.off_s)} → ${cyc}. Duty cycle ~${pct}%${c.calibrate_before ? ", calibrate before each cycle" : ""}.`;
   }
 
   function sizeText(c) {
@@ -1235,18 +1235,18 @@
       const video = videoBytesPerHour(c, c.scale);
       const raw = rawBytesPerHour(c);
       perHour = video + raw;
-      const parts = `video ~${fmtBytes(video)}${raw ? ` + nhiệt độ thô ${fmtBytes(raw)}` : ""}`;
+      const parts = `video ~${fmtBytes(video)}${raw ? ` + raw temps ${fmtBytes(raw)}` : ""}`;
       const dutyHours = c.mode === "sequence" && c.on_s + c.off_s ? c.on_s / (c.on_s + c.off_s) : 1;
       const hours = free ? free / (perHour * dutyHours) : null;
       const mf = maxFps(c, c.scale);
-      return `Ước tính ~${fmtBytes(perHour)} cho mỗi giờ ghi (${parts}).` +
-        (hours ? ` Ổ đĩa còn ${fmtBytes(free)} → chạy được khoảng ${hours >= 48 ? Math.floor(hours / 24) + " ngày" : hours.toFixed(1) + " giờ"}.` : "") +
-        (mf < c.fps ? ` ⚠ Với codec và độ phân giải này máy chỉ mã hoá được ~${Math.floor(mf)} khung/giây — sẽ bị bỏ khung. Hãy giảm FPS xuống ${Math.floor(mf)}, giảm độ phân giải, hoặc tắt làm mịn.` : "") +
-        (c.fps > 24 ? " Camera thực tế ~24 fps nên sẽ có một ít khung lặp (được đánh dấu trong CSV)." : "");
+      return `Estimated ~${fmtBytes(perHour)}/hr (${parts}).` +
+        (hours ? ` Disk free ${fmtBytes(free)} → ~${hours >= 48 ? Math.floor(hours / 24) + " days" : hours.toFixed(1) + " hr"}.` : "") +
+        (mf < c.fps ? ` ⚠ Host encodes ~${Math.floor(mf)} fps with this codec/resolution — frames may drop. Lower FPS to ${Math.floor(mf)}, reduce resolution, or disable smoothing.` : "") +
+        (c.fps > 24 ? " Physical sensor runs ~24 fps, so some repeated frames will be flagged in CSV." : "");
     }
     const per = 120 * c.scale * 90 * c.scale * 0.9 + (c.save_raw ? 45000 : 0);
     perHour = per * (3600 / Math.max(1, c.timelapse_interval_s));
-    return `Ước tính ~${fmtBytes(per)} mỗi ảnh, ~${fmtBytes(perHour)} mỗi giờ.` + (free ? ` Ổ đĩa còn ${fmtBytes(free)}.` : "");
+    return `Estimated ~${fmtBytes(per)}/photo, ~${fmtBytes(perHour)}/hr.` + (free ? ` Disk free ${fmtBytes(free)}.` : "");
   }
 
   function scheduleCfgSave() {
@@ -1269,11 +1269,11 @@
     if (key === R.codecsKey) return;
     R.codecsKey = key;
     const sel = $("qCodec"), cur = sel.value;
-    sel.innerHTML = list.map((c) => `<option value="${c.key}" ${c.ok ? "" : "disabled"}>${c.label}${c.ok ? "" : " (không khả dụng)"}</option>`).join("");
+    sel.innerHTML = list.map((c) => `<option value="${c.key}" ${c.ok ? "" : "disabled"}>${c.label}${c.ok ? "" : " (unavailable)"}</option>`).join("");
     if (cur) sel.value = cur;
   }
 
-  const REC_STATE = { idle: "Sẵn sàng", waiting: "Chờ đến giờ bắt đầu", recording: "Đang ghi", off: "Đang nghỉ giữa chu kỳ", stopping: "Đang dừng..." };
+  const REC_STATE = { idle: "Ready", waiting: "Waiting for start", recording: "Recording", off: "Resting between cycles", stopping: "Stopping..." };
 
   function onRecord(st) {
     R.status = st;
@@ -1286,31 +1286,31 @@
     const active = st.active;
     $("recConfig").disabled = active;
     $("recBtn").classList.toggle("active", active);
-    $("recBtnText").textContent = active ? (st.state === "stopping" ? "Đang dừng..." : "Dừng ghi") : "Bắt đầu ghi";
+    $("recBtnText").textContent = active ? (st.state === "stopping" ? "Stopping..." : "Stop recording") : "Start recording";
     $("btnRecord").classList.toggle("recording", active);
-    $("recLabel").textContent = active ? "Dừng" : "Ghi";
+    $("recLabel").textContent = active ? "Stop" : "Rec";
     $("recState").dataset.state = st.state;
     $("recStateText").textContent = REC_STATE[st.state] || st.state;
     const stLabel = REC_STATE[st.state] || st.state;
     $("rkState").textContent = stLabel + (st.message && st.state !== "idle" && st.message !== stLabel ? ` — ${st.message}` : "");
     $("rkSession").textContent = st.session || "—";
     $("rkElapsed").textContent = active ? fmtClock(st.elapsed_s) : "—";
-    $("rkCycle").textContent = active ? `${st.cycle || "—"} / đoạn ${st.segment || "—"}` : "—";
-    $("rkNextLabel").textContent = { recording: "Đoạn này kết thúc sau", off: "Quay lại sau", waiting: "Bắt đầu sau" }[st.state] || "Chuyển tiếp";
+    $("rkCycle").textContent = active ? `${st.cycle || "—"} / seg ${st.segment || "—"}` : "—";
+    $("rkNextLabel").textContent = { recording: "Segment ends in", off: "Resuming in", waiting: "Starting in" }[st.state] || "Next switch";
     $("rkNext").textContent = active && st.next_change_in_s != null ? fmtClock(st.next_change_in_s) : "—";
     $("rkFrames").textContent = active
-      ? `${st.frames.toLocaleString()} (lặp ${st.repeated_frames.toLocaleString()}${st.dropped_frames ? `, BỎ ${st.dropped_frames.toLocaleString()}` : ""})`
+      ? `${st.frames.toLocaleString()} (rep ${st.repeated_frames.toLocaleString()}${st.dropped_frames ? `, DROPPED ${st.dropped_frames.toLocaleString()}` : ""})`
       : "—";
     $("rkFrames").style.color = active && st.dropped_frames ? "var(--hot)" : "";
     $("rkSize").textContent = active ? fmtBytes(st.bytes) : "—";
     if (!active && st.stop_reason) {
-      $("rkMsg").textContent = `Phiên gần nhất đã dừng: ${st.stop_reason}`;
+      $("rkMsg").textContent = `Last session stopped: ${st.stop_reason}`;
       $("rkMsg").classList.toggle("error", !!st.last_error);
     } else if (st.last_error) {
       $("rkMsg").textContent = st.last_error; $("rkMsg").classList.add("error");
     } else if (active) {
-      const enc = st.encode_ms ? `Mã hoá ${st.encode_ms} ms/khung` : "";
-      const q = st.queue > 25 ? ` · hàng đợi ${st.queue} khung (máy đang chậm hơn tốc độ ghi)` : "";
+      const enc = st.encode_ms ? `Encode ${st.encode_ms} ms/frame` : "";
+      const q = st.queue > 25 ? ` · queue ${st.queue} frames (host lagging)` : "";
       $("rkMsg").textContent = [enc + q, st.session_dir].filter(Boolean).join(" — ");
       $("rkMsg").classList.toggle("error", st.queue > 250 || st.dropped_frames > 0);
     }
@@ -1320,10 +1320,10 @@
     badge.classList.toggle("off", st.state === "off");
     badge.classList.toggle("wait", st.state === "waiting");
     $("recTime").textContent = st.state === "recording" ? `REC ${fmtClock(st.segment_elapsed_s)}`
-      : st.state === "off" ? `NGHỈ · còn ${fmtClock(st.next_change_in_s)}`
-        : st.state === "waiting" ? `CHỜ · ${fmtClock(st.next_change_in_s)}` : "";
+      : st.state === "off" ? `PAUSE · ${fmtClock(st.next_change_in_s)}`
+        : st.state === "waiting" ? `WAIT · ${fmtClock(st.next_change_in_s)}` : "";
     if (R.wasActive && !active) {
-      toast(`Đã kết thúc phiên ghi: ${st.stop_reason || ""}`, st.last_error ? "error" : "ok", 6000);
+      toast(`Recording finished: ${st.stop_reason || ""}`, st.last_error ? "error" : "ok", 6000);
       loadStorage(); loadHistory();
     }
     R.wasActive = active;
@@ -1338,9 +1338,9 @@
       }
       clearTimeout(R.saveTimer); R.saveTimer = null;
       const st = await api("POST", "/api/record/start", cfgFromForm());
-      toast(st.state === "waiting" ? "Đã hẹn giờ — đang chờ đến thời điểm bắt đầu" : "Đã bắt đầu ghi", "ok");
+      toast(st.state === "waiting" ? "Timer armed — waiting for scheduled start" : "Recording started", "ok");
     } catch (e) {
-      toast(`Không thể ${R.status && R.status.active ? "dừng" : "bắt đầu"} ghi: ${e.message}`, "error", 6000);
+      toast(`Cannot ${R.status && R.status.active ? "stop" : "start"} recording: ${e.message}`, "error", 6000);
     } finally {
       $("recBtn").disabled = false;
     }
@@ -1362,9 +1362,9 @@
       const info = document.createElement("div");
       info.innerHTML = `<b>${res.name}</b><br><span class="muted">${fmtWhen(res.time)}</span><br>${res.files.map((f) => `• ${f}`).join("<br>")}<br><span class="muted">${res.dir}</span>`;
       box.appendChild(info);
-      toast(`Đã lưu ảnh ${res.name}`, "ok");
+      toast(`Saved snapshot ${res.name}`, "ok");
     } catch (e) {
-      toast(`Chụp ảnh thất bại: ${e.message}`, "error");
+      toast(`Snapshot failed: ${e.message}`, "error");
     }
   }
 
@@ -1392,23 +1392,23 @@
       if (document.activeElement !== $("outDir")) $("outDir").value = s.output_dir;
       const sep = s.output_dir.includes("\\") ? "\\" : "/";
       $("dirTree").textContent =
-        `${s.output_dir}${s.is_default ? "   (mặc định)" : ""}\n` +
-        `├── photos${sep}   ← ảnh chụp (IMG_…), ảnh định kỳ (TL_…)\n` +
-        `└── videos${sep}   ← mỗi phiên ghi một thư mục REC_… (video, CSV, .raw, NOTE.txt)`;
+        `${s.output_dir}${s.is_default ? "   (default)" : ""}\n` +
+        `├── photos${sep}   ← snapshots (IMG_…), timelapse (TL_…)\n` +
+        `└── videos${sep}   ← session folders REC_… (video, CSV, .raw, NOTE.txt)`;
       if (s.total_bytes) {
         const used = 1 - s.free_bytes / s.total_bytes;
         document.querySelector("#diskBar .disk-fill").style.width = `${(used * 100).toFixed(1)}%`;
-        $("diskText").textContent = `Còn trống ${fmtBytes(s.free_bytes)} / ${fmtBytes(s.total_bytes)}. Phiên ghi tự dừng an toàn khi ổ đĩa còn dưới 1 GB.`;
+        $("diskText").textContent = `Free ${fmtBytes(s.free_bytes)} / ${fmtBytes(s.total_bytes)}. Recording stops safely when < 1 GB remains.`;
       }
       $("rkFree").textContent = fmtBytes(s.free_bytes);
       updateRecVisibility();
-    } catch (e) { toast(`Không đọc được thư mục lưu: ${e.message}`, "error"); }
+    } catch (e) { toast(`Failed to read save folder: ${e.message}`, "error"); }
   }
   async function setOutputDir(path) {
     try {
       await api("POST", "/api/storage", { path });
       await loadStorage();
-      toast(path ? `Đã đổi thư mục lưu: ${R.storage.output_dir}` : "Đã dùng thư mục mặc định trong project", "ok");
+      toast(path ? `Updated save folder: ${R.storage.output_dir}` : "Restored default repo outputs folder", "ok");
       return true;
     } catch (e) { toast(e.message, "error", 6000); return false; }
   }
@@ -1423,7 +1423,7 @@
       [...d.drives, d.home].forEach((p, i) => {
         const b = document.createElement("button");
         b.className = "chip"; b.type = "button";
-        b.textContent = i === d.drives.length ? "Thư mục người dùng" : p;
+        b.textContent = i === d.drives.length ? "Home" : p;
         b.addEventListener("click", () => fbLoad(p));
         $("fbDrives").appendChild(b);
       });
@@ -1431,11 +1431,11 @@
       list.innerHTML = "";
       if (d.parent) {
         const up = document.createElement("button");
-        up.className = "fb-item up"; up.type = "button"; up.textContent = "↑ Lên thư mục cha";
+        up.className = "fb-item up"; up.type = "button"; up.textContent = "↑ Parent folder";
         up.addEventListener("click", () => fbLoad(d.parent));
         list.appendChild(up);
       }
-      if (!d.dirs.length) list.insertAdjacentHTML("beforeend", `<div class="fb-item muted">(không có thư mục con)</div>`);
+      if (!d.dirs.length) list.insertAdjacentHTML("beforeend", `<div class="fb-item muted">(no subfolders)</div>`);
       d.dirs.forEach((name) => {
         const b = document.createElement("button");
         b.className = "fb-item"; b.type = "button";
@@ -1452,7 +1452,7 @@
     try {
       const d = await api("GET", "/api/recent?limit=12");
       const th = $("thumbs");
-      th.innerHTML = d.photos.length ? "" : `<div class="empty-note">Chưa có ảnh nào.</div>`;
+      th.innerHTML = d.photos.length ? "" : `<div class="empty-note">No snapshots yet.</div>`;
       d.photos.forEach((p) => {
         const a = document.createElement("a");
         a.className = "thumb"; a.target = "_blank";
@@ -1464,19 +1464,19 @@
         th.appendChild(a);
       });
       const ss = $("sessions");
-      ss.innerHTML = d.sessions.length ? "" : `<div class="empty-note">Chưa có phiên ghi nào.</div>`;
-      const MODE = { manual: "Thủ công", timer: "Hẹn giờ", sequence: "Chu kỳ" };
+      ss.innerHTML = d.sessions.length ? "" : `<div class="empty-note">No recorded sessions yet.</div>`;
+      const MODE = { manual: "Manual", timer: "Timer", sequence: "Sequence" };
       d.sessions.forEach((s) => {
         const row = document.createElement("div");
         row.className = "sess";
-        row.innerHTML = `<b></b><button class="btn small">Mở</button><span class="muted"></span>`;
+        row.innerHTML = `<b></b><button class="btn small">Open</button><span class="muted"></span>`;
         row.querySelector("b").textContent = s.name;
         row.querySelector(".muted").textContent =
-          `${MODE[s.mode] || ""} · ${fmtWhen(s.created)} · ${s.segments ?? "?"} đoạn · ${fmtBytes(s.bytes)}${s.ended ? "" : " · đang ghi / chưa kết thúc"}${s.stop_reason ? " · " + s.stop_reason : ""}`;
+          `${MODE[s.mode] || ""} · ${fmtWhen(s.created)} · ${s.segments ?? "?"} seg · ${fmtBytes(s.bytes)}${s.ended ? "" : " · active / incomplete"}${s.stop_reason ? " · " + s.stop_reason : ""}`;
         row.querySelector("button").addEventListener("click", () => api("POST", "/api/fs/open", { path: s.path }).catch((e) => toast(e.message, "error")));
         ss.appendChild(row);
       });
-    } catch (e) { toast(`Không tải được danh sách: ${e.message}`, "error"); }
+    } catch (e) { toast(`Failed to load history: ${e.message}`, "error"); }
   }
 
   function bindRecordPanel() {
@@ -1490,7 +1490,7 @@
     fillScaleSelect($("qScale"));
     fillScaleSelect($("pScale"));
     // calibration interval selects (camera card + record panel)
-    const CAL = { 0: "Chỉ khi cảm biến trôi nhiệt", 60: "Mỗi 1 phút (mặc định)", 120: "Mỗi 2 phút", 300: "Mỗi 5 phút", 600: "Mỗi 10 phút" };
+    const CAL = { 0: "Drift-triggered only", 60: "Every 1 min (default)", 120: "Every 2 min", 300: "Every 5 min", 600: "Every 10 min" };
     document.querySelectorAll(".calSel").forEach((sel) => {
       sel.innerHTML = (S.cfg.cal_intervals || [60, 120, 300, 600, 0]).map((v) => `<option value="${v}">${CAL[v] || v + " s"}</option>`).join("");
       sel.addEventListener("change", () => setSetting("cal_interval", Number(sel.value)));
@@ -1536,7 +1536,7 @@
     $("fbPath").addEventListener("keydown", (e) => { if (e.key === "Enter") fbLoad($("fbPath").value.trim()); });
     $("fbMkdir").addEventListener("click", async () => {
       const name = $("fbNewName").value.trim();
-      if (!name) { toast("Nhập tên thư mục mới", "error"); return; }
+      if (!name) { toast("Enter new folder name", "error"); return; }
       try {
         const r = await api("POST", "/api/fs/mkdir", { path: FB.path, name });
         $("fbNewName").value = "";
@@ -1592,7 +1592,7 @@
       const r = await fetch("/api/config");
       S.cfg = await r.json();
     } catch (e) {
-      toast("Không tải được cấu hình từ máy chủ", "error");
+      toast("Failed to load config from server", "error");
       setTimeout(boot, 2000);
       return;
     }
@@ -1603,7 +1603,7 @@
       o.value = String(i); o.dataset.v = p.value; o.textContent = `${p.name} (${p.value.toFixed(2)})`;
       sel.appendChild(o);
     });
-    const VI_SRC = { center: "Tâm", global_max: "Cao nhất toàn ảnh", global_min: "Thấp nhất toàn ảnh", roi_center: "ROI — tâm", roi_avg: "ROI — trung bình", roi_max: "ROI — cao nhất", roi_min: "ROI — thấp nhất", mouse: "Con trỏ chuột" };
+    const VI_SRC = { center: "Center", global_max: "Global Max", global_min: "Global Min", roi_center: "ROI — Center", roi_avg: "ROI — Avg", roi_max: "ROI — Max", roi_min: "ROI — Min", mouse: "Cursor" };
     const asel = $("alarmSource");
     S.cfg.alarm_sources.forEach((s) => {
       const o = document.createElement("option");
