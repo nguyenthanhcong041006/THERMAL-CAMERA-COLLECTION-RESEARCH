@@ -36,11 +36,11 @@ def test_portrait_vs_landscape_roi_selection():
 
     # Portrait 120x90 (real UTi120M capture shape with rotation=270)
     portrait_map = np.ones((120, 90), dtype=np.float32) * 22.0
-    # Hotspot inside portrait gpu_exhaust: x1=55..88, y1=65..105
-    portrait_map[65:105, 55:88] = 35.0
+    # Hotspot inside calibrated portrait gpu_heatsink (rot=270, flip=True): x=55..72, y=64..82
+    portrait_map[64:82, 55:72] = 35.0
     p_feats = extractor.extract_spatial_features(portrait_map)
-    assert p_feats["gpu_exhaust_mean_c"] == 35.0
-    assert p_feats["gpu_exhaust_hotspot_ratio"] == 1.0
+    assert p_feats["gpu_heatsink_mean_c"] == 35.0
+    assert p_feats["gpu_heatsink_hotspot_ratio"] == 1.0
     assert p_feats["cpu_heatsink_mean_c"] == 22.0
 
 

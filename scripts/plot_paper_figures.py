@@ -238,8 +238,13 @@ def plot_fig3_ir_thermography_rois(videos_dir: str, synced_dir: str, output_dir:
                                  edgecolor=roi_colors.get(rname, "cyan"), facecolor="none", linestyle="--")
         axes[1].add_patch(rect)
         if rname != "enclosure":
-            axes[1].text(x1 + 1, y1 + 8, rname.replace("gpu_", "").replace("cpu_", "cpu_"),
-                         color=roi_colors.get(rname, "cyan"), fontsize=6.5, fontweight="bold")
+            short_lbl = {"gpu_heatsink": "heatsink", "gpu_backplate": "backplate",
+                         "gpu_exhaust": "exhaust", "cpu_heatsink": "cpu"}.get(rname, rname)
+            axes[1].text(
+                x1 + 1, y1 + 4, short_lbl,
+                color=roi_colors.get(rname, "cyan"), fontsize=6.0, fontweight="bold", va="top",
+                bbox=dict(facecolor="black", alpha=0.58, edgecolor="none", pad=0.5),
+            )
     axes[1].set_title(f"(b) Peak Heating + Portrait ROIs\nMax={t_peak_map.max():.1f}°C")
     axes[1].set_xlabel("Pixel X (90 px)")
     fig.colorbar(im1, ax=axes[1], fraction=0.046, pad=0.04, label="°C")

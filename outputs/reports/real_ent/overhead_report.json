@@ -1,7 +1,7 @@
 {
-  "selector_latency_ms": 10.56,
+  "selector_latency_ms": 10.84,
   "telemetry_samples_captured": 30,
-  "telemetry_cpu_load_pct": 1.0,
-  "telemetry_avg_sample_interval_ms": 100.81,
+  "telemetry_cpu_load_pct": 0.0,
+  "telemetry_avg_sample_interval_ms": 100.68,
   "overhead_evaluation_status": "PASS"
 }

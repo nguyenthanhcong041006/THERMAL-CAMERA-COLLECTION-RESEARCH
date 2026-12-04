@@ -1,0 +1,14 @@
+run_id,video_session,organ,backbone,batch_size,precision,workers,resolution,modality_tier,is_primary_20ep,target_reached,best_quality_score,target_time_to_target_s,target_energy_to_target_wh,full_run_gpu_temp_max_c,full_run_surface_temp_max_c,thermal_start_state,notes
+ENT_THROAT_UNET_LITE_20261128,REC_20261128_080805_manual,Throat,U-Net lite,16,FP32,4,256,full_modal,True,1,0.93225,1387.67,30.489,84.0,38.1,cold,Primary 20ep full-modal: UTi120M + AMD RX 570 + BAGLS
+ENT_THROAT_UNET_RESNET18_20261128,REC_20261128_105728_manual,Throat,U-Net ResNet-18,16,FP32,4,256,full_modal,True,1,0.92532,1364.52,33.7679,83.0,40.0,cold,Primary 20ep full-modal: UTi120M + AMD RX 570 + BAGLS
+ENT_THROAT_LRASPP_MNV3_20261128,REC_20261128_142552_manual,Throat,LR-ASPP MobileNetV3,16,FP32,4,256,full_modal,True,1,0.88237,841.51,18.8463,82.0,38.4,cold,Primary 20ep full-modal: UTi120M + AMD RX 570 + BAGLS
+ENT_EAR_RESNET50_20261130,REC_20261130_160343_manual,Ear,ResNet-50,16,AMP,4,224,full_modal,True,1,0.9925,47.3,1.0302,74.0,33.3,cold,Primary 20ep full-modal: 1Hz UTi120M + AMD RX 570 + Ear metrics (relative sync)
+ENT_EAR_SWIN_T_20261130,REC_20261130_162209_manual,Ear,Swin-T,16,AMP,4,224,full_modal,True,1,0.9851,62.73,1.411,84.0,32.1,cold,Primary 20ep full-modal: 1Hz UTi120M + AMD RX 570 + Ear metrics (relative sync)
+ENT_EAR_MOBILENETV2_20261130,REC_20261130_164633_manual,Ear,MobileNetV2,16,AMP,4,224,full_modal,True,1,0.8973,72.88,1.3394,62.0,27.5,cold,Primary 20ep full-modal: 1Hz UTi120M + AMD RX 570 + Ear metrics (relative sync)
+ENT_EAR_DENSENET121_20261130,REC_20261130_165020_manual,Ear,DenseNet-121,16,AMP,4,224,full_modal,True,1,0.9925,85.2,1.4292,83.0,29.5,cold,Primary 20ep full-modal: 1Hz UTi120M + AMD RX 570 + Ear metrics (relative sync)
+ENT_NOSE_RESNET50_20261130,REC_20261130_170742_manual,Nose,ResNet-50,16,AMP,4,224,full_modal,True,1,1.0,53.0,1.0542,82.0,30.5,cold,Primary 20ep full-modal: 1Hz UTi120M + AMD RX 570 + Nose metrics (relative sync)
+ENT_NOSE_SWIN_T_20261130,REC_20261130_173141_manual,Nose,Swin-T,16,AMP,4,224,full_modal,True,1,1.0,67.27,1.4326,81.0,32.4,cold,Primary 20ep full-modal: 1Hz UTi120M + AMD RX 570 + Nose metrics (relative sync)
+ENT_NOSE_MOBILENETV2_20261130,REC_20261130_180134_manual,Nose,MobileNetV2,16,AMP,4,224,full_modal,True,1,1.0,24.33,0.3647,80.0,26.8,cold,Primary 20ep full-modal: 1Hz UTi120M + AMD RX 570 + Nose metrics (relative sync)
+ENT_NOSE_DENSENET121_20261130,REC_20261130_181240_manual,Nose,DenseNet-121,16,AMP,4,224,full_modal,True,1,1.0,63.27,0.9343,83.0,27.5,cold,Primary 20ep full-modal: 1Hz UTi120M + AMD RX 570 + Nose metrics (relative sync)
+ENT_NOSE_RESNET50_AMD_20261128,,Nose,ResNet-50,16,AMP,4,224,gpu_plus_metrics,False,1,1.0,53.41,0.9836,81.0,,cold,Extra AMD RX 570 GPU telemetry + Nose metrics; no video
+ENT_NOSE_RESNET50_AMD_20261119,,Nose,ResNet-50,16,AMP,4,224,gpu_plus_metrics,False,1,1.0,49.8,0.8591,82.0,,cold,Extra AMD RX 570 GPU telemetry + Nose metrics; no video

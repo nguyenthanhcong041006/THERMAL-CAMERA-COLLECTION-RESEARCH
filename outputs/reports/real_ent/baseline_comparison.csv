@@ -1,6 +1,6 @@
 Policy,Success Rate (%),Throttle Rate (%),Mean Energy (Wh),Mean Time (min),Energy Saving (%),Time Saving (%)
 Default (C04),100.0,0.0,1.41,1.05,0.0,0.0
-Random Search,100.0,0.0,8.79,6.71,-523.4,-539.0
+Random Search,100.0,0.0,10.39,8.09,-636.9,-670.5
 Threshold Rule,100.0,0.0,1.41,1.05,0.0,0.0
 TATO Static (Energy),100.0,0.0,18.85,14.03,-1236.9,-1236.2
 TATO Static (Time),100.0,0.0,1.43,1.42,-1.4,-35.2
